@@ -1,0 +1,94 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Connectivity is observed only; no network requests and no INTERNET permission. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Requested at runtime only when the user starts Speed Alert monitoring. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Requested at runtime only when the user starts People Alert or helmet verification. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Module 08: nearby emergency relay. Requested only when user enables relay/SOS relay. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+
+    <application
+        android:name=".RoadGuardApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.RoadGuard360"
+        android:enableOnBackInvokedCallback="true"
+        tools:ignore="DataExtractionRules">
+
+        <activity
+            android:name=".activities.WelcomeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".activities.MainActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.speed.SpeedAlertActivity"
+            android:exported="false"
+            android:label="@string/speed_alert_title"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".ui.alerts.RoadAlertsActivity"
+            android:exported="false"
+            android:label="@string/road_alerts_title"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".ui.people.PeopleAlertActivity"
+            android:exported="false"
+            android:label="@string/people_alert_title"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".ui.helmet.HelmetSafetyActivity"
+            android:exported="false"
+            android:label="@string/helmet_safety_title"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".ui.relay.EmergencyRelayActivity"
+            android:exported="false"
+            android:label="@string/emergency_relay_title"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".ui.crash.CrashSosActivity"
+            android:exported="false"
+            android:label="@string/crash_sos_title"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
+            android:name=".ui.contacts.EmergencyContactsActivity"
+            android:exported="false"
+            android:label="@string/emergency_contacts_title"
+            android:parentActivityName=".ui.crash.CrashSosActivity" />
+
+    </application>
+
+</manifest>

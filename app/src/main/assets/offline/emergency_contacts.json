@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "region": "India",
+  "updated": "2026-12-14",
+  "description": "Bundled national helpline pack for offline access. Numbers are public emergency helplines; verify locally before placing a call.",
+  "contacts": [
+    {
+      "name": "National Emergency Response",
+      "number": "112",
+      "scope": "Police, fire and medical emergencies"
+    },
+    {
+      "name": "Police",
+      "number": "100",
+      "scope": "Police assistance"
+    },
+    {
+      "name": "Fire and Rescue",
+      "number": "101",
+      "scope": "Fire emergencies"
+    },
+    {
+      "name": "Ambulance",
+      "number": "108",
+      "scope": "Emergency medical transport"
+    },
+    {
+      "name": "National Highways Helpline",
+      "number": "1033",
+      "scope": "Highway breakdown and road assistance"
+    },
+    {
+      "name": "Women Helpline",
+      "number": "1091",
+      "scope": "Women in distress"
+    },
+    {
+      "name": "Child Helpline",
+      "number": "1098",
+      "scope": "Children in distress"
+    }
+  ]
+}

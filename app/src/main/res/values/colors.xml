@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Core ROADGUARD 360 palette -->
+    <color name="deep_navy">#10243A</color>
+    <color name="safety_green">#19A974</color>
+    <color name="white">#FFFFFF</color>
+    <color name="warning_amber">#F4B942</color>
+    <color name="emergency_red">#D94343</color>
+
+    <!-- Accessible text and surface variants -->
+    <color name="safety_green_dark">#0E7A52</color>
+    <color name="safety_green_soft">#E6F6EF</color>
+    <color name="warning_amber_dark">#8A5A00</color>
+    <color name="warning_amber_soft">#FDF3DD</color>
+    <color name="emergency_red_dark">#B32E2E</color>
+    <color name="emergency_red_soft">#FBEAEA</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_background">#F5F7FA</color>
+    <color name="ink">#10243A</color>
+    <color name="ink_secondary">#4C5D6E</color>
+    <color name="ink_muted">#5E6C7B</color>
+    <color name="line">#E3E8EF</color>
+    <color name="icon_navy">#24405C</color>
+    <color name="icon_navy_soft">#E9EFF5</color>
+
+    <!-- Header details on deep navy -->
+    <color name="header_caption">#C3D0DE</color>
+    <color name="header_pill">#1FFFFFFF</color>
+    <color name="header_badge_bg">#1AFFFFFF</color>
+
+    <color name="ripple">#1F10243A</color>
+</resources>

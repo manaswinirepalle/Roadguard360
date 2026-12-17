@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <View
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginTop="@dimen/spacing_2xl"
+            android:background="@drawable/bg_brand_mark" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_m"
+            android:text="@string/brand_name_first"
+            android:textAppearance="@style/TextAppearance.RoadGuard360.Brand" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/brand_name_accent"
+            android:textAppearance="@style/TextAppearance.RoadGuard360.BrandAccent" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_2xl"
+            android:accessibilityHeading="true"
+            android:text="@string/welcome_title"
+            android:textAppearance="@style/TextAppearance.RoadGuard360.Greeting" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_s"
+            android:text="@string/welcome_body"
+            android:textAppearance="@style/TextAppearance.RoadGuard360.Body"
+            android:textColor="@color/ink_secondary" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.RoadGuard360.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_l">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_l">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/welcome_rider_title"
+                    android:textAppearance="@style/TextAppearance.RoadGuard360.FeatureLabel" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:text="@string/welcome_rider_body"
+                    android:textAppearance="@style/TextAppearance.RoadGuard360.Body"
+                    android:textColor="@color/ink_secondary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rider_button"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_m"
+                    android:text="@string/welcome_rider_action"
+                    app:backgroundTint="@color/safety_green_dark"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.RoadGuard360.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_m">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_l">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/welcome_explore_title"
+                    android:textAppearance="@style/TextAppearance.RoadGuard360.FeatureLabel" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:text="@string/welcome_explore_body"
+                    android:textAppearance="@style/TextAppearance.RoadGuard360.Body"
+                    android:textColor="@color/ink_secondary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/explore_button"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_m"
+                    android:text="@string/welcome_explore_action"
+                    app:backgroundTint="@color/icon_navy"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_l"
+            android:text="@string/welcome_limitation"
+            android:textAppearance="@style/TextAppearance.RoadGuard360.SectionCaption"
+            android:textColor="@color/ink_secondary" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

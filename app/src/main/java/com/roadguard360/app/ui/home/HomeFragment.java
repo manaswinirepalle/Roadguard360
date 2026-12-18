@@ -16,7 +16,6 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 import com.roadguard360.app.R;
 import com.roadguard360.app.RoadGuardApplication;
 import com.roadguard360.app.adapters.FeatureGridSpacingDecoration;
@@ -362,17 +361,6 @@ public final class HomeFragment extends Fragment {
             }
             return;
         }
-        Snackbar snackbar = Snackbar.make(
-                binding.getRoot(),
-                getString(
-                        R.string.feature_placeholder_message,
-                        getString(feature.labelRes())),
-                Snackbar.LENGTH_SHORT);
-        View anchor = requireActivity().findViewById(R.id.bottom_navigation);
-        if (anchor != null) {
-            snackbar.setAnchorView(anchor);
-        }
-        snackbar.show();
     }
 
     private void showRidingLockDialog() {

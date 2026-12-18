@@ -28,7 +28,6 @@ import com.roadguard360.app.services.RidingSessionManager;
 import com.roadguard360.app.services.RidingSessionRules;
 import com.roadguard360.app.ui.helmet.HelmetSafetyActivity;
 import com.roadguard360.app.ui.home.HomeFragment;
-import com.roadguard360.app.ui.map.MapFragment;
 import com.roadguard360.app.ui.profile.ProfileFragment;
 import com.roadguard360.app.ui.reports.ReportsFragment;
 
@@ -36,7 +35,6 @@ public final class MainActivity extends AppCompatActivity {
 
     private static final String STATE_DESTINATION = "active_destination";
     private static final String TAG_HOME = "destination_home";
-    private static final String TAG_MAP = "destination_map";
     private static final String TAG_REPORTS = "destination_reports";
     private static final String TAG_PROFILE = "destination_profile";
 
@@ -170,9 +168,6 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private Fragment createFragment(int destination) {
-        if (destination == R.id.nav_map) {
-            return new MapFragment();
-        }
         if (destination == R.id.nav_reports) {
             return new ReportsFragment();
         }
@@ -183,9 +178,6 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private String tagFor(int destination) {
-        if (destination == R.id.nav_map) {
-            return TAG_MAP;
-        }
         if (destination == R.id.nav_reports) {
             return TAG_REPORTS;
         }

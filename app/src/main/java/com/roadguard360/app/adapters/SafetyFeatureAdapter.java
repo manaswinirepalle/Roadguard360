@@ -85,14 +85,6 @@ public final class SafetyFeatureAdapter
                     + ". " + context.getString(locked
                     ? R.string.feature_locked_hint
                     : feature.hintRes());
-            if (feature != SafetyFeature.SPEED_ALERT
-                    && feature != SafetyFeature.ROAD_ALERTS
-                    && feature != SafetyFeature.PEOPLE_ALERT
-                    && feature != SafetyFeature.HELMET_SAFETY
-                    && feature != SafetyFeature.EMERGENCY_RELAY
-                    && feature != SafetyFeature.MY_SAFETY) {
-                accessibleLabel += ". " + context.getString(R.string.feature_placeholder_note);
-            }
             binding.featureCard.setContentDescription(accessibleLabel);
             binding.featureCard.setOnClickListener(view -> {
                 if (clickListener != null) {

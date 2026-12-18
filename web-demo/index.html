@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ROADGUARD 360 — Road Safety Workspace</title>
-  <meta name="description" content="ROADGUARD 360 web workspace with local reports, browser-stored contacts and optional real browser geolocation." />
+  <title>ROADGUARD 360 — Every Ride. Every Road. Safer.</title>
+  <meta name="description" content="ROADGUARD 360 is a local-first road-safety companion: GPS speed and hazard alerts, emergency contacts and SOS, plus Android-only helmet and crash detection." />
   <meta name="theme-color" content="#061426" />
   <meta name="color-scheme" content="dark" />
 
@@ -59,25 +59,25 @@
 
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Application navigation">
-      <a class="brand" href="#/dashboard" data-route-link="dashboard" aria-label="ROADGUARD 360 dashboard">
+      <button class="brand" type="button" data-route-link="dashboard" aria-label="ROADGUARD 360 dashboard">
         <span class="brand-mark"><svg aria-hidden="true"><use href="#i-shield"></use></svg></span>
         <span class="brand-text"><strong>ROADGUARD</strong><em>360</em><small>Safety workspace</small></span>
-      </a>
+      </button>
 
       <p class="side-label">Safety modules</p>
-      <nav class="side-nav" aria-label="Road safety pages">
-        <a href="#/dashboard" data-route-link="dashboard" class="is-active"><svg aria-hidden="true"><use href="#i-grid"></use></svg><span>Dashboard</span></a>
-        <a href="#/speed-monitor" data-route-link="speed-monitor"><svg aria-hidden="true"><use href="#i-gauge"></use></svg><span>Speed Monitor</span></a>
-        <a href="#/road-hazards" data-route-link="road-hazards"><svg aria-hidden="true"><use href="#i-map"></use></svg><span>Road Hazards</span></a>
-        <a href="#/pedestrian-alert" data-route-link="pedestrian-alert"><svg aria-hidden="true"><use href="#i-users"></use></svg><span>Pedestrian Alert</span></a>
-        <a href="#/helmet-safety" data-route-link="helmet-safety"><svg aria-hidden="true"><use href="#i-helmet"></use></svg><span>Helmet Safety</span><b class="side-tag">Android only</b></a>
-        <a href="#/crash-detection" data-route-link="crash-detection"><svg aria-hidden="true"><use href="#i-activity"></use></svg><span>Crash Detection</span></a>
-        <a href="#/emergency-sos" data-route-link="emergency-sos"><svg aria-hidden="true"><use href="#i-alert"></use></svg><span>Emergency SOS</span></a>
-        <a href="#/emergency-contacts" data-route-link="emergency-contacts"><svg aria-hidden="true"><use href="#i-phone"></use></svg><span>Emergency Contacts</span></a>
-        <a href="#/emergency-relay" data-route-link="emergency-relay"><svg aria-hidden="true"><use href="#i-bluetooth"></use></svg><span>Emergency Relay</span></a>
-        <a href="#/reports" data-route-link="reports"><svg aria-hidden="true"><use href="#i-file"></use></svg><span>Reports</span></a>
-        <a href="#/settings" data-route-link="settings"><svg aria-hidden="true"><use href="#i-settings"></use></svg><span>Settings</span></a>
-        <a href="#/about" data-route-link="about"><svg aria-hidden="true"><use href="#i-info"></use></svg><span>About</span></a>
+      <nav class="side-nav" aria-label="Road safety features">
+        <button type="button" data-route-link="dashboard" class="is-active"><svg aria-hidden="true"><use href="#i-grid"></use></svg><span>Dashboard</span></button>
+        <button type="button" data-route-link="speed-monitor"><svg aria-hidden="true"><use href="#i-gauge"></use></svg><span>Speed Monitor</span></button>
+        <button type="button" data-route-link="road-hazards"><svg aria-hidden="true"><use href="#i-map"></use></svg><span>Road Hazards</span></button>
+        <button type="button" data-route-link="pedestrian-alert"><svg aria-hidden="true"><use href="#i-users"></use></svg><span>Pedestrian Alert</span></button>
+        <button type="button" data-route-link="helmet-safety"><svg aria-hidden="true"><use href="#i-helmet"></use></svg><span>Helmet Safety</span><b class="side-tag">Android only</b></button>
+        <button type="button" data-route-link="crash-detection"><svg aria-hidden="true"><use href="#i-activity"></use></svg><span>Crash Detection</span></button>
+        <button type="button" data-route-link="emergency-sos"><svg aria-hidden="true"><use href="#i-alert"></use></svg><span>Emergency SOS</span></button>
+        <button type="button" data-route-link="emergency-contacts"><svg aria-hidden="true"><use href="#i-phone"></use></svg><span>Emergency Contacts</span></button>
+        <button type="button" data-route-link="emergency-relay"><svg aria-hidden="true"><use href="#i-bluetooth"></use></svg><span>Emergency Relay</span></button>
+        <button type="button" data-route-link="reports"><svg aria-hidden="true"><use href="#i-file"></use></svg><span>Reports</span></button>
+        <button type="button" data-route-link="settings"><svg aria-hidden="true"><use href="#i-settings"></use></svg><span>Settings</span></button>
+        <button type="button" data-route-link="about"><svg aria-hidden="true"><use href="#i-info"></use></svg><span>About</span></button>
       </nav>
 
       <div class="side-foot">
@@ -124,8 +124,8 @@
             </button>
             <div class="popover profile-menu" id="profile-menu" hidden>
               <div class="profile-head"><span class="avatar large">RG</span><div><strong>ROADGUARD 360</strong><small>No account or personal profile</small></div></div>
-              <a href="#/settings" data-route-link="settings"><svg aria-hidden="true"><use href="#i-settings"></use></svg>Settings</a>
-              <a href="#/about" data-route-link="about"><svg aria-hidden="true"><use href="#i-info"></use></svg>About</a>
+              <button type="button" data-route-link="settings"><svg aria-hidden="true"><use href="#i-settings"></use></svg>Settings</button>
+              <button type="button" data-route-link="about"><svg aria-hidden="true"><use href="#i-info"></use></svg>About</button>
               <button type="button" id="profile-reset" class="danger-text"><svg aria-hidden="true"><use href="#i-sync"></use></svg>Reset local data</button>
             </div>
           </div>
@@ -135,6 +135,84 @@
       <main class="workspace" id="workspace" tabindex="-1">
         <noscript><p class="noscript">Enable JavaScript to use the ROADGUARD 360 workspace.</p></noscript>
 
+        <!-- 0. Landing -->
+        <section class="landing" data-route-panel="landing" aria-labelledby="landing-title">
+          <header class="landing-nav">
+            <div class="landing-brand">
+              <span class="brand-mark"><svg aria-hidden="true"><use href="#i-shield"></use></svg></span>
+              <strong>ROADGUARD <em>360</em></strong>
+            </div>
+            <nav class="landing-nav-links" aria-label="Introduction navigation">
+              <button type="button" class="landing-link" id="landing-features-link">Features</button>
+              <button type="button" class="landing-link" data-route-button="about">About</button>
+              <button type="button" class="btn btn-primary" data-route-button="dashboard">Get Started <svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+            </nav>
+          </header>
+
+          <div class="landing-body">
+            <div class="landing-hero">
+              <span class="landing-eyebrow">A road-safety companion for every rider</span>
+              <h1 id="landing-title">Every Ride.<br />Every Road. <span>Safer.</span></h1>
+              <p class="landing-lede">Road warnings, a helmet check before you ride, and a clear emergency path. Local-first, and honest about what your device can actually do.</p>
+              <div class="landing-cta-row">
+                <button type="button" class="btn btn-primary btn-lg" data-route-button="dashboard">Get Started <svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+                <button type="button" class="btn btn-ghost btn-lg" id="explore-features" aria-expanded="false" aria-controls="landing-explore">Explore Features</button>
+              </div>
+            </div>
+
+            <div class="landing-feature-region">
+              <div class="landing-highlights" id="landing-highlights">
+                <article class="landing-card">
+                  <span class="landing-card-icon teal"><svg aria-hidden="true"><use href="#i-gauge"></use></svg></span>
+                  <h3>Speed &amp; road alerts</h3>
+                  <p>Real GPS speed and locally saved hazard warnings in your browser.</p>
+                </article>
+                <article class="landing-card">
+                  <span class="landing-card-icon amber"><svg aria-hidden="true"><use href="#i-helmet"></use></svg></span>
+                  <h3>Helmet check</h3>
+                  <p>Front-camera helmet detection before riding. Available in the Android app.</p>
+                </article>
+                <article class="landing-card">
+                  <span class="landing-card-icon red"><svg aria-hidden="true"><use href="#i-alert"></use></svg></span>
+                  <h3>Emergency path</h3>
+                  <p>Saved contacts, a countdown and user-confirmed call or message handoff.</p>
+                </article>
+              </div>
+
+              <div class="landing-explore panel" id="landing-explore" hidden>
+                <div class="landing-explore-head">
+                  <h2>What works where</h2>
+                  <button type="button" class="text-button" id="explore-back">Back</button>
+                </div>
+                <div class="landing-explore-grid">
+                  <div>
+                    <span class="tag tag-browser">IN YOUR BROWSER</span>
+                    <ul class="check-list">
+                      <li><svg aria-hidden="true"><use href="#i-check"></use></svg><span>GPS speed monitoring and local hazard reports</span></li>
+                      <li><svg aria-hidden="true"><use href="#i-check"></use></svg><span>Emergency contacts, SOS template and call or message links</span></li>
+                      <li><svg aria-hidden="true"><use href="#i-check"></use></svg><span>Local reports with search and JSON export</span></li>
+                    </ul>
+                  </div>
+                  <div>
+                    <span class="tag tag-android">ANDROID APP ONLY</span>
+                    <ul class="check-list">
+                      <li><svg aria-hidden="true"><use href="#i-check"></use></svg><span>Helmet verification with the front camera</span></li>
+                      <li><svg aria-hidden="true"><use href="#i-check"></use></svg><span>Pedestrian detection and crash-sensor alerts</span></li>
+                      <li><svg aria-hidden="true"><use href="#i-check"></use></svg><span>Nearby BLE relay (best effort)</span></li>
+                    </ul>
+                  </div>
+                </div>
+                <p class="landing-explore-note">Nothing is sent automatically. In real danger, call your local emergency number.</p>
+              </div>
+            </div>
+          </div>
+
+          <footer class="landing-footer">
+            <span>Offline-first · Local by default · No account required</span>
+            <span>Not an emergency service. Call your local emergency number in danger.</span>
+          </footer>
+        </section>
+
         <!-- 1. Dashboard -->
         <section class="view" data-route-panel="dashboard" aria-labelledby="dashboard-title">
           <div class="view-head">
@@ -143,7 +221,7 @@
               <h1 id="dashboard-title">Your safety overview</h1>
               <p>Current browser capabilities and locally saved activity. Browser records are separate from Android.</p>
             </div>
-            <button class="btn btn-primary" type="button" data-route-button="emergency-sos"><svg aria-hidden="true"><use href="#i-alert"></use></svg>Open SOS page</button>
+            <button class="btn btn-primary" type="button" data-route-button="emergency-sos"><svg aria-hidden="true"><use href="#i-alert"></use></svg>Open SOS tools</button>
           </div>
 
           <div class="status-grid">
@@ -165,11 +243,11 @@
             </div>
             <div class="status-card">
               <span class="tile-icon coral"><svg aria-hidden="true"><use href="#i-alert"></use></svg></span>
-              <div><small>Emergency page</small><strong id="dash-sos">Preview only</strong><span>Does not call or message anyone</span></div>
+              <div><small>Emergency SOS</small><strong id="dash-sos">User-confirmed</strong><span>Opens SMS or dialer only after you confirm</span></div>
             </div>
             <div class="status-card">
               <span class="tile-icon blue"><svg aria-hidden="true"><use href="#i-users"></use></svg></span>
-              <div><small>Pedestrian detection</small><strong>ANDROID ONLY</strong><span>Browser camera detection is not implemented</span></div>
+              <div><small>Pedestrian detection</small><strong>ANDROID ONLY</strong><span>Camera detection runs only in the Android app</span></div>
             </div>
             <div class="status-card">
               <span class="tile-icon red"><svg aria-hidden="true"><use href="#i-activity"></use></svg></span>
@@ -191,11 +269,10 @@
         <section class="view" data-route-panel="speed-monitor" aria-labelledby="speed-title" hidden>
           <div class="view-head">
             <div><span class="overline">SPEED SAFETY · BROWSER GPS</span><h1 id="speed-title">Speed Monitor</h1><p>Request browser location to view available GPS speed. Set a personal warning threshold.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="two-col">
             <div class="panel speed-console">
-              <div class="panel-head"><span class="tag tag-demo">BROWSER GPS</span><span>Permission required</span></div>
+              <div class="panel-head"><span class="tag tag-local">BROWSER GPS</span><span>Permission required</span></div>
               <div class="speed-hero" id="speed-hero">
                 <div class="speed-gauge"><strong id="speed-value">--</strong><small>km/h</small></div>
                 <div class="speed-readout">
@@ -239,11 +316,10 @@
         <section class="view" data-route-panel="road-hazards" aria-labelledby="hazards-title" hidden>
           <div class="view-head">
             <div><span class="overline">ROAD SAFETY · LOCAL REPORTS</span><h1 id="hazards-title">Road Hazards</h1><p>Create and filter reports stored in this browser. No community or cloud reports are connected.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="two-col hazards-layout">
             <div class="panel">
-              <div class="panel-head"><span class="tag tag-demo">LOCAL ONLY · UNVERIFIED</span><span id="hazard-summary">0 reports</span></div>
+              <div class="panel-head"><span class="tag tag-local">LOCAL ONLY · UNVERIFIED</span><span id="hazard-summary">0 reports</span></div>
               <div class="filter-bar">
                 <div class="filter-group" role="group" aria-label="Hazard category filter">
                   <button type="button" data-hazard-category="all" class="is-active">All</button>
@@ -306,14 +382,13 @@
         <section class="view" data-route-panel="pedestrian-alert" aria-labelledby="pedestrian-title" hidden>
           <div class="view-head">
             <div><span class="overline">PEDESTRIAN AWARENESS · ANDROID</span><h1 id="pedestrian-title">Pedestrian Alert</h1><p>On-device camera awareness in the Android app. Illustration only in the browser.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="two-col">
             <div class="panel">
               <div class="panel-head"><span class="tag tag-android">ANDROID CAMERA FEATURE</span><span>Not available in browser</span></div>
               <div class="monitor-console">
                 <div class="monitor-orb"><svg aria-hidden="true"><use href="#i-users"></use></svg></div>
-                <div><h2>Browser detection is unavailable</h2><p>No camera preview or pedestrian detection is running on this website.</p></div>
+                <div><h2>Browser detection is unavailable</h2><p>No camera detection runs in this browser.</p></div>
               </div>
               <p class="status-line">On Android, CameraX and the bundled on-device model can detect people in camera frames. It does not estimate distance or collision risk.</p>
             </div>
@@ -335,13 +410,12 @@
         <section class="view" data-route-panel="helmet-safety" aria-labelledby="helmet-title" hidden>
           <div class="view-head">
             <div><span class="overline">HELMET SAFETY · ANDROID</span><h1 id="helmet-title">Helmet Safety</h1><p>Android bundles a PPE model for one front-camera check per ride session. This browser does not use a camera.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="panel unavailable-panel">
             <span class="big-badge">ANDROID ONLY</span>
-            <h2>No camera check in the browser demo</h2>
-            <p>The Android build bundles a MIT-licensed PPE detector with helmet and no-helmet labels and a front-camera verification screen. Detection quality has not been demonstrated on a physical device; a helmet object does not prove correct wearing or fastening.</p>
-            <button class="btn btn-muted" type="button" disabled><svg aria-hidden="true"><use href="#i-close"></use></svg>Browser camera check not implemented</button>
+            <h2>No camera check in the browser app</h2>
+            <p>The Android build bundles a MIT-licensed PPE detector with helmet and no-helmet labels and a front-camera verification screen. Detection quality has not been verified on a physical device; a helmet object does not prove correct wearing or fastening.</p>
+            <p class="status-line" role="status">To verify a helmet, open ROADGUARD 360 on Android. This page does not request camera access or run inference.</p>
             <div class="requirement-grid">
               <div><b>ANDROID</b><span>Local model and real CameraX frames</span></div>
               <div><b>VERIFIED</b><span>Compilation and JVM decoder tests only</span></div>
@@ -354,7 +428,6 @@
         <section class="view" data-route-panel="crash-detection" aria-labelledby="crash-title" hidden>
           <div class="view-head">
             <div><span class="overline">CRASH DETECTION · ANDROID</span><h1 id="crash-title">Crash Detection</h1><p>Browser crash detection is unavailable. Android offers opt-in, foreground sensor monitoring.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="two-col">
             <div class="panel">
@@ -364,7 +437,7 @@
                 <div><h2 id="crash-state-title">No browser sensor monitoring</h2><p id="crash-state-copy">This page cannot replace Android accelerometer/gyroscope monitoring.</p></div>
               </div>
               <div class="form-actions">
-                <button class="btn btn-ghost" id="crash-open-sos" type="button">Open SOS page</button>
+                <button class="btn btn-ghost" id="crash-open-sos" type="button">Open SOS tools</button>
               </div>
               <p class="status-line" id="crash-status" role="status" aria-live="polite">This browser does not detect crashes. Use the Android app for supported sensor monitoring.</p>
             </div>
@@ -385,34 +458,36 @@
         <!-- 7. Emergency SOS -->
         <section class="view" data-route-panel="emergency-sos" aria-labelledby="sos-title" hidden>
           <div class="view-head">
-            <div><span class="overline">EMERGENCY SOS · BROWSER PREVIEW</span><h1 id="sos-title">Emergency SOS</h1><p>Preview a local countdown only. This page does not contact anyone.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
+            <div><span class="overline">EMERGENCY SOS · BROWSER HANDOFF</span><h1 id="sos-title">Emergency SOS</h1><p>Start a local countdown, then open a dialer or SMS app only if you confirm. Nothing is sent automatically.</p></div>
           </div>
           <div class="two-col sos-layout">
             <div class="panel">
-              <div class="panel-head"><span class="tag tag-demo">LOCAL PREVIEW ONLY</span><span>No sensor input</span></div>
+              <div class="panel-head"><span class="tag tag-local">LOCAL COUNTDOWN · USER CONFIRMED HANDOFF</span><span>No sensor input</span></div>
               <div class="sos-top">
-                <div><small>CONFIRMATION STATE</small><h2 id="sos-state">No active alert</h2>                <p id="sos-status">Press start to preview a local countdown only.</p></div>
+                <div><small>CONFIRMATION STATE</small><h2 id="sos-state">No active alert</h2>                <p id="sos-status">Press start to begin the countdown.</p></div>
                 <div class="countdown-ring" id="countdown-ring" aria-hidden="true"><span id="countdown-value">--</span></div>
               </div>
-              <p class="status-line" id="sos-contact-readiness" role="status" aria-live="polite">No browser contacts are saved. This preview does not contact anyone.</p>
-              <button class="btn btn-ghost" id="sos-review-contacts" type="button" data-route-button="emergency-contacts">Review browser contacts</button>
-              <label class="control-label" for="sos-duration">Preview countdown</label>
+              <p class="status-line" id="sos-contact-readiness" role="status" aria-live="polite">No browser contacts saved. The 112 dialer option remains available.</p>
+              <label class="control-label" for="sos-contact">Saved contact for handoff</label>
+              <select id="sos-contact" aria-label="Saved contact used for SOS handoff"></select>
+              <button class="btn btn-ghost" id="sos-review-contacts" type="button" data-route-button="emergency-contacts">Manage saved contacts</button>
+              <label class="control-label" for="sos-duration">Countdown</label>
               <select id="sos-duration"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15" selected>15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select>
               <div class="form-actions">
-                <button class="btn btn-danger" id="sos-start" type="button"><svg aria-hidden="true"><use href="#i-alert"></use></svg>Start preview</button>
+                <button class="btn btn-danger" id="sos-start" type="button"><svg aria-hidden="true"><use href="#i-alert"></use></svg>Start countdown</button>
                 <button class="btn btn-safe" id="sos-cancel" type="button" disabled><svg aria-hidden="true"><use href="#i-check"></use></svg>I'm Safe — cancel</button>
                 <button class="btn btn-ghost" id="sos-reset" type="button">Reset</button>
               </div>
               <div class="message-box">
-                <small>MESSAGE PREVIEW — NOT SENT</small>
-                <pre id="sos-message">No alert active. Start the preview to see what would be prepared.</pre>
+                <small>MESSAGE DRAFT — REVIEW BEFORE SENDING</small>
+                <pre id="sos-message">No alert active. Start the countdown to prepare a message draft.</pre>
               </div>
               <div class="form-actions handoff-actions">
-                <button class="btn btn-outline" id="sos-sms" type="button">Preview SMS handoff</button>
-                <button class="btn btn-outline" id="sos-call" type="button">Preview dialer handoff</button>
+                <button class="btn btn-outline" id="sos-sms" type="button">Open SMS app</button>
+                <button class="btn btn-outline" id="sos-call" type="button">Dial saved contact</button>
+                <button class="btn btn-danger" id="sos-call-emergency" type="button">Dial 112</button>
               </div>
-              <p class="fine">Android opens the messaging or dialer app for the user to confirm. This website performs neither action.</p>
+              <p class="fine">Your browser can open a messaging or dialer app, but cannot send a message or place a call for you. You must confirm the action in that app. Availability depends on your device and browser. In immediate danger, call your local emergency number directly.</p>
             </div>
             <aside class="side-stack">
               <div class="panel note-panel">
@@ -427,7 +502,7 @@
                 <p class="callout danger">No automatic SMS, call, emergency-service contact or browser sensor access.</p>
               </div>
               <div class="panel">
-                <div class="panel-head"><h2>Preview history</h2><button class="text-button" id="sos-history-clear" type="button">Clear</button></div>
+                <div class="panel-head"><h2>SOS history</h2><button class="text-button" id="sos-history-clear" type="button">Clear</button></div>
                 <div class="history-list" id="sos-history"></div>
               </div>
             </aside>
@@ -438,11 +513,10 @@
         <section class="view" data-route-panel="emergency-contacts" aria-labelledby="contacts-title" hidden>
           <div class="view-head">
             <div><span class="overline">CONTACTS · LOCAL BROWSER STORAGE</span><h1 id="contacts-title">Emergency Contacts</h1><p>Contacts stay in this browser profile; they are not encrypted, synced, or sent to Android.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="two-col">
             <div class="panel">
-              <div class="panel-head"><span class="tag tag-demo">PRIVATE TO THIS BROWSER</span><span id="contact-form-mode">Add mode</span></div>
+              <div class="panel-head"><span class="tag tag-local">PRIVATE TO THIS BROWSER</span><span id="contact-form-mode">Add mode</span></div>
               <form id="contact-form" novalidate>
                 <label for="contact-name">Contact name</label>
                 <input id="contact-name" name="name" type="text" maxlength="40" autocomplete="name" placeholder="Name" />
@@ -473,7 +547,6 @@
         <section class="view" data-route-panel="emergency-relay" aria-labelledby="relay-title" hidden>
           <div class="view-head">
             <div><span class="overline">EMERGENCY RELAY · ANDROID BLE</span><h1 id="relay-title">Emergency Relay</h1><p>Message-flow illustration for the Android best-effort BLE relay.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="two-col">
             <div class="panel">
@@ -508,14 +581,14 @@
           <div class="report-summary" aria-label="Saved browser report totals">
             <div class="panel"><small>Total records</small><strong id="report-total">0</strong></div>
             <div class="panel"><small>Road hazard reports</small><strong id="report-hazards">0</strong></div>
-            <div class="panel"><small>SOS previews</small><strong id="report-sos">0</strong></div>
+            <div class="panel"><small>SOS outcomes</small><strong id="report-sos">0</strong></div>
             <div class="panel"><small>Saved speed warnings</small><strong id="report-speed">0</strong></div>
           </div>
-          <p class="fine report-boundary">Pedestrian and crash events are not collected by this browser workspace. Android records are separate and do not sync here.</p>
+          <p class="fine report-boundary">Pedestrian and crash events are not collected by this browser application. Android records are separate and do not sync here.</p>
           <div class="panel report-toolbar">
             <label class="search-field" for="report-search"><svg aria-hidden="true"><use href="#i-search"></use></svg><input id="report-search" type="search" placeholder="Search title, location or detail" autocomplete="off" /></label>
             <label class="control-label compact" for="report-category">Category</label>
-            <select id="report-category"><option value="all">All categories</option><option value="pothole">Pothole</option><option value="turn">Dangerous turn</option><option value="accident">Accident-prone</option><option value="damaged-road">Road damage</option><option value="poor-lighting">Poor lighting</option><option value="obstacle">Obstacle</option><option value="sos">SOS preview</option><option value="speed-warning">Speed warning</option><option value="other">Other</option></select>
+            <select id="report-category"><option value="all">All categories</option><option value="pothole">Pothole</option><option value="turn">Dangerous turn</option><option value="accident">Accident-prone</option><option value="damaged-road">Road damage</option><option value="poor-lighting">Poor lighting</option><option value="obstacle">Obstacle</option><option value="sos">SOS</option><option value="speed-warning">Speed warning</option><option value="other">Other</option></select>
             <label class="date-filter" for="report-date-from">From<input id="report-date-from" type="date" /></label>
             <label class="date-filter" for="report-date-to">To<input id="report-date-to" type="date" /></label>
             <button class="btn btn-ghost" id="report-date-clear" type="button">Clear dates</button>
@@ -538,11 +611,10 @@
         <section class="view" data-route-panel="settings" aria-labelledby="settings-title" hidden>
           <div class="view-head">
             <div><span class="overline">SETTINGS · THIS BROWSER</span><h1 id="settings-title">Settings</h1><p>These preferences affect this browser only; they do not alter the Android phone.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="settings-grid">
             <div class="panel">
-              <div class="panel-head"><h2>Network and synchronization</h2><span class="tag tag-demo">BACKEND NOT CONFIGURED</span></div>
+              <div class="panel-head"><h2>Network and synchronization</h2><span class="tag tag-local">BACKEND NOT CONFIGURED</span></div>
               <p id="settings-mode-note">Browser network availability is separate from backend access. Local data is not synchronized to Android or a cloud service.</p>
               <div class="sync-flow" aria-label="Browser storage and backend status">
                 <div><svg aria-hidden="true"><use href="#i-database"></use></svg><b>Browser storage</b><small id="storage-status">Checking…</small></div>
@@ -552,8 +624,8 @@
             </div>
 
             <div class="panel">
-              <div class="panel-head"><h2>Emergency countdown</h2><span>Browser preview only</span></div>
-              <p>This changes the local countdown preview. It does not alter Android settings or contact anyone.</p>
+              <div class="panel-head"><h2>Emergency countdown</h2><span>Local only</span></div>
+              <p>This changes the local countdown and message draft. It does not alter Android settings or start a handoff automatically.</p>
               <label class="control-label" for="settings-sos-duration">Countdown duration</label>
               <select id="settings-sos-duration">
                 <option value="5">5 seconds</option><option value="10">10 seconds</option>
@@ -572,7 +644,7 @@
               </div>
               <div class="panel-head spaced"><h2>Local notifications</h2></div>
               <label class="switch-row" for="notify-advisories"><span><b>Activity message popups</b><small>Show confirmations for local actions</small></span><button class="switch" id="notify-advisories" type="button" role="switch" aria-checked="true"><span></span></button></label>
-              <label class="switch-row" for="notify-sos"><span><b>SOS status popups</b><small>Show local countdown and preview status</small></span><button class="switch" id="notify-sos" type="button" role="switch" aria-checked="true"><span></span></button></label>
+              <label class="switch-row" for="notify-sos"><span><b>SOS status popups</b><small>Show local countdown and handoff status</small></span><button class="switch" id="notify-sos" type="button" role="switch" aria-checked="true"><span></span></button></label>
             </div>
 
             <div class="panel">
@@ -593,7 +665,6 @@
         <section class="view" data-route-panel="about" aria-labelledby="about-title" hidden>
           <div class="view-head">
             <div><span class="overline">ABOUT</span><h1 id="about-title">ROADGUARD 360</h1><p>Every Road. Every Rider. Every Life.</p></div>
-            <button class="btn btn-ghost" type="button" data-route-button="dashboard"><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dashboard</button>
           </div>
           <div class="about-grid">
             <div class="panel"><span class="tile-icon teal"><svg aria-hidden="true"><use href="#i-shield"></use></svg></span><h2>Purpose</h2><p>Reduce avoidable risk for two-wheeler riders and pedestrians with clear, local, advisory safety functions.</p></div>
@@ -604,7 +675,7 @@
           <div class="panel about-note">
             <h2>Android app and web workspace</h2>
             <p>The web workspace can store reports and contacts locally and request browser geolocation. It is not connected to the native Android database or a shared backend.</p>
-            <p class="fine">Road Safety Innovation Challenge &amp; Hackathon 2027 prototype. Android helmet verification is bundled but device inference is not tested here; browser camera detection is not implemented; crash thresholds are uncalibrated; BLE relay is best-effort; reports are local-only.</p>
+            <p class="fine">ROADGUARD 360 is a road-safety tool, not an emergency service. Android helmet verification uses a bundled model, but on-device inference accuracy has not been verified here; browser camera detection is not available; crash thresholds are uncalibrated; BLE relay is best-effort; reports stay local to this browser.</p>
           </div>
         </section>
       </main>

@@ -26,12 +26,13 @@
   };
 
   const ROUTES = [
-    'dashboard', 'speed-monitor', 'road-hazards', 'pedestrian-alert',
+    'landing', 'dashboard', 'speed-monitor', 'road-hazards', 'pedestrian-alert',
     'helmet-safety', 'crash-detection', 'emergency-sos', 'emergency-contacts',
     'emergency-relay', 'reports', 'settings', 'about'
   ];
 
   const TITLES = {
+    landing: 'Home',
     dashboard: 'Dashboard',
     'speed-monitor': 'Speed Monitor',
     'road-hazards': 'Road Hazards',
@@ -50,15 +51,17 @@
     speed: 'speed-monitor', hazards: 'road-hazards', people: 'pedestrian-alert',
     helmet: 'helmet-safety', crash: 'crash-detection', sos: 'emergency-sos',
     contacts: 'emergency-contacts', relay: 'emergency-relay',
-    connectivity: 'settings', home: 'dashboard'
+    connectivity: 'settings', home: 'landing'
   };
 
   const STORE_KEY = 'roadguard360.webapp.v3';
-  const LEGACY_STORE_KEY = 'roadguard360.webdemo.v2';
   const CATEGORIES = ['pothole', 'turn', 'accident', 'damaged-road', 'poor-lighting', 'obstacle', 'other'];
   const REPORT_CATEGORIES = CATEGORIES.concat('sos', 'speed-warning');
   const COUNTDOWN_SECONDS = [5, 10, 15, 20, 30, 45, 60];
-  const OUTCOMES = ['active', 'cancelled', 'expired', 'sms-preview', 'dialer-preview'];
+  const OUTCOMES = [
+    'active', 'cancelled', 'expired',
+    'sms-preview', 'dialer-preview', 'sms-handoff', 'dialer-handoff'
+  ];
 
   const DEFAULT_HAZARDS = [];
   const DEFAULT_REPORTS = [];
@@ -84,7 +87,7 @@
       contacts: clone(DEFAULT_CONTACTS),
       hazards: clone(DEFAULT_HAZARDS),
       reports: clone(DEFAULT_REPORTS),
-      sos: { active: false, endsAt: 0, durationMs: 15000, outcome: 'idle', detail: '' },
+      sos: { active: false, endsAt: 0, durationMs: 15000, outcome: 'idle', detail: '', contactId: '' },
       sosHistory: [],
       activity: []
     };
@@ -176,7 +179,7 @@
   function loadState() {
     const base = defaults();
     try {
-      const raw = window.localStorage.getItem(STORE_KEY) || window.localStorage.getItem(LEGACY_STORE_KEY);
+      const raw = window.localStorage.getItem(STORE_KEY);
       if (!raw) return base;
       const saved = JSON.parse(raw);
       if (!saved || typeof saved !== 'object') return base;
@@ -206,11 +209,16 @@
           ? Number(sos.durationMs)
           : 15000,
         outcome: OUTCOMES.includes(sos.outcome) ? sos.outcome : 'idle',
-        detail: text(sos.detail, 200)
+        detail: text(sos.detail, 200),
+        contactId: text(sos.contactId, 50)
       };
+      if (!base.contacts.some((contact) => contact.id === base.sos.contactId)) {
+        const preferred = base.contacts.find((contact) => contact.primary) || base.contacts[0];
+        base.sos.contactId = preferred ? preferred.id : '';
+      }
       base.sosHistory = history.filter((item) => item && typeof item === 'object').slice(0, 20).map((item) => ({
         id: text(item.id, 50) || uid('sh'),
-        label: text(item.label, 70) || 'SOS preview outcome',
+        label: text(item.label, 70) || 'SOS outcome',
         detail: text(item.detail, 200) || 'No action taken.',
         at: text(item.at, 30) || 'Time unavailable'
       }));
@@ -224,6 +232,7 @@
 
   let state = loadState();
   let currentRoute = 'dashboard';
+  let currentShell = 'landing';
   let dialogResolve = null;
   let sosTimer = null;
   let hazardCategory = 'all';
@@ -350,10 +359,37 @@
   }
 
   /* ---------- Routing and app shell ---------- */
-  function routeFromHash() {
+  /* Only two shell addresses are canonical: the landing page and the app.
+   * Features are switched inside the app; they never get their own URL. */
+  function hashTarget() {
     const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0];
-    if (ROUTES.includes(raw)) return raw;
-    return LEGACY[raw] || 'dashboard';
+    if (raw === 'landing') return { shell: 'landing', feature: null };
+    if (raw === 'app') return { shell: 'app', feature: null };
+    if (ROUTES.includes(raw)) return { shell: 'app', feature: raw };
+    if (LEGACY[raw]) return { shell: 'app', feature: LEGACY[raw] };
+    return { shell: 'landing', feature: null };
+  }
+
+  function closeLandingExplore() {
+    const panel = $('#landing-explore');
+    const highlights = $('#landing-highlights');
+    const button = $('#explore-features');
+    const featuresLink = $('#landing-features-link');
+    if (panel) panel.hidden = true;
+    if (highlights) highlights.hidden = false;
+    if (button) button.setAttribute('aria-expanded', 'false');
+    if (featuresLink) featuresLink.classList.remove('is-active');
+  }
+
+  function openLandingExplore() {
+    const panel = $('#landing-explore');
+    const highlights = $('#landing-highlights');
+    const button = $('#explore-features');
+    const featuresLink = $('#landing-features-link');
+    if (panel) panel.hidden = false;
+    if (highlights) highlights.hidden = true;
+    if (button) button.setAttribute('aria-expanded', 'true');
+    if (featuresLink) featuresLink.classList.add('is-active');
   }
 
   function closeSidebar() {
@@ -391,50 +427,64 @@
   }
 
   function navigate(route, updateHash = true) {
-    const target = ROUTES.includes(route) ? route : 'dashboard';
-    if (currentRoute === 'speed-monitor' && target !== 'speed-monitor') stopSpeedMonitor();
-    currentRoute = target;
-    $$('[data-route-panel]').forEach((panel) => { panel.hidden = panel.dataset.routePanel !== target; });
-    $$('[data-route-link]').forEach((link) => {
-      const active = link.dataset.routeLink === target;
-      link.classList.toggle('is-active', active);
-      if (active) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    });
-    const title = $('#current-page-title');
-    if (title) title.textContent = TITLES[target];
+    const target = ROUTES.includes(route) ? route : 'landing';
+    if (currentShell === 'app' && currentRoute === 'speed-monitor' && target !== 'speed-monitor') stopSpeedMonitor();
+
+    if (target === 'landing') {
+      currentShell = 'landing';
+      currentRoute = 'landing';
+      document.body.classList.add('landing-route');
+      $$('[data-route-panel]').forEach((panel) => { panel.hidden = panel.dataset.routePanel !== 'landing'; });
+    } else {
+      currentShell = 'app';
+      currentRoute = target;
+      document.body.classList.remove('landing-route');
+      $$('[data-route-panel]').forEach((panel) => { panel.hidden = panel.dataset.routePanel !== target; });
+      $$('[data-route-link]').forEach((link) => {
+        const active = link.dataset.routeLink === target;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+      const title = $('#current-page-title');
+      if (title) title.textContent = TITLES[target];
+      renderRoute(target);
+    }
+
     closeSidebar();
     closePopovers();
-    if (updateHash && window.location.hash !== `#/${target}`) window.location.hash = `/${target}`;
+    if (currentShell === 'app') closeLandingExplore();
+    const canonical = currentShell === 'landing' ? '#/landing' : '#/app';
+    if (updateHash && window.location.hash !== canonical) window.location.hash = canonical;
     if (window.scrollTo) window.scrollTo(0, 0);
-    renderRoute(target);
-
   }
 
   window.addEventListener('hashchange', () => {
-    const route = routeFromHash();
-    const canonical = `#/${route}`;
+    const target = hashTarget();
+    const canonical = target.shell === 'landing' ? '#/landing' : '#/app';
     if (window.location.hash !== canonical) {
       try { window.history.replaceState(null, '', canonical); } catch { /* keep current URL */ }
     }
-    navigate(route, false);
+    if (target.shell !== currentShell) {
+      navigate(target.shell === 'landing' ? 'landing' : (target.feature || 'dashboard'), false);
+    } else if (target.shell === 'app' && target.feature && target.feature !== currentRoute) {
+      navigate(target.feature, false);
+    }
   });
 
   document.addEventListener('click', (event) => {
     const routeButton = event.target.closest('[data-route-button]');
     if (routeButton) {
+      event.preventDefault();
       navigate(routeButton.dataset.routeButton);
       return;
     }
     const routeLink = event.target.closest('[data-route-link]');
     if (routeLink) {
+      event.preventDefault();
       closeSidebar();
       closePopovers();
-      const route = routeLink.dataset.routeLink;
-      if (window.location.hash === `#/${route}`) {
-        event.preventDefault();
-        navigate(route, false);
-      }
+      navigate(routeLink.dataset.routeLink);
     }
   });
 
@@ -464,6 +514,25 @@
   }
   const scrim = $('#scrim');
   if (scrim) scrim.addEventListener('click', closeSidebar);
+
+  const exploreFeatures = $('#explore-features');
+  if (exploreFeatures) {
+    exploreFeatures.addEventListener('click', () => {
+      const panel = $('#landing-explore');
+      if (panel && panel.hidden) openLandingExplore();
+      else closeLandingExplore();
+    });
+  }
+  const exploreBack = $('#explore-back');
+  if (exploreBack) exploreBack.addEventListener('click', closeLandingExplore);
+  const landingFeaturesLink = $('#landing-features-link');
+  if (landingFeaturesLink) {
+    landingFeaturesLink.addEventListener('click', () => {
+      const panel = $('#landing-explore');
+      if (panel && panel.hidden) openLandingExplore();
+      else closeLandingExplore();
+    });
+  }
 
   document.addEventListener('click', (event) => {
     if (event.target.closest('.popover-wrap')) return;
@@ -564,7 +633,7 @@
   if (profileReset) {
     profileReset.addEventListener('click', async () => {
       closePopovers();
-      await resetDemoData();
+      await resetLocalData();
     });
   }
 
@@ -618,8 +687,8 @@
     const sosNode = $('#dash-sos');
     if (sosNode) {
       sosNode.textContent = state.sos.active
-        ? 'COUNTDOWN · PREVIEW'
-        : state.sos.outcome === 'idle' ? 'READY · PREVIEW ONLY' : `${sosHeadline()} · PREVIEW`;
+        ? 'COUNTDOWN ACTIVE'
+        : state.sos.outcome === 'idle' ? 'READY · USER CONFIRMED' : sosHeadline().toUpperCase();
     }
     const gpsNode = $('#dash-gps');
     if (gpsNode) {
@@ -671,7 +740,7 @@
       const body = make('div');
       const timestamp = new Date(report.createdAt);
       const recorded = Number.isFinite(timestamp.getTime()) ? timestamp.toLocaleString() : 'Time unavailable';
-      const status = report.source === 'sos' ? 'Preview only · nothing sent' : 'Saved locally · unverified';
+      const status = report.source === 'sos' ? 'Local record · no automatic action' : 'Saved locally · unverified';
       body.append(make('b', '', report.title), make('small', '', `${recorded} · ${status}`));
       row.append(body);
       reportHost.append(row);
@@ -1198,31 +1267,40 @@
 
   function sosHeadline() {
     return {
-      active: 'Possible crash candidate',
+      active: 'SOS countdown active',
       cancelled: 'Cancelled by rider',
       expired: 'Countdown expired',
-      'sms-preview': 'SMS handoff previewed',
-      'dialer-preview': 'Dialer handoff previewed',
+      'sms-preview': 'Legacy SMS preview',
+      'dialer-preview': 'Legacy dialer preview',
+      'sms-handoff': 'SMS handoff requested',
+      'dialer-handoff': 'Dialer handoff requested',
       idle: 'No active alert'
     }[state.sos.outcome] || 'No active alert';
   }
 
+  function selectedSosContact() {
+    return state.contacts.find((contact) => contact.id === state.sos.contactId)
+      || state.contacts.find((contact) => contact.primary)
+      || state.contacts[0]
+      || null;
+  }
+
   function buildSosMessage() {
-    const primary = state.contacts.find((contact) => contact.primary) || state.contacts[0];
-    const contactLine = primary
-      ? `Browser contact on file: ${primary.name} · ${primary.phone}`
-      : 'Browser contact: none saved';
+    const contact = selectedSosContact();
+    const contactLine = contact
+      ? `Contact on file: ${contact.name} · ${contact.phone}`
+      : 'Contact: none saved';
     const positionIsRecent = browserPosition
       && Number.isFinite(browserPosition.timestamp)
       && Date.now() - browserPosition.timestamp <= 60_000;
     const locationLine = positionIsRecent
-      ? `Location for preview: https://maps.google.com/?q=${browserPosition.latitude},${browserPosition.longitude}`
-      : 'Location for preview: unavailable';
-    return `SOS PREVIEW — NOT SENT\n${contactLine}\n${locationLine}\nThis browser preview does not contact anyone.`;
+      ? `My location: https://maps.google.com/?q=${browserPosition.latitude},${browserPosition.longitude}`
+      : 'My location: unavailable';
+    return `SOS - I need help. Please contact me or call emergency services.\n${contactLine}\n${locationLine}\nPrepared with ROADGUARD 360. Review before sending.`;
   }
 
-  function finalizeSos(outcome, detail) {
-    if (!state.sos.active && state.sos.outcome === 'idle') return;
+  function finalizeSos(outcome, detail, allowIdle = false) {
+    if (!state.sos.active && state.sos.outcome === 'idle' && !allowIdle) return;
     stopSosTimer();
     state.sos.active = false;
     state.sos.endsAt = 0;
@@ -1233,9 +1311,9 @@
     state.sosHistory = state.sosHistory.slice(0, 20);
     addReport({
       category: 'sos',
-      title: `SOS preview: ${headline}`,
-      location: 'Browser preview only',
-      detail: `${detail} No real action taken.`,
+      title: `SOS: ${headline}`,
+      location: 'Browser handoff',
+      detail,
       source: 'sos'
     });
     commit();
@@ -1247,17 +1325,14 @@
 
   function startSos() {
     if (state.sos.active) return;
-    if (!state.contacts.length) {
-      setStatus($('#sos-contact-readiness'), 'Save at least one browser contact before starting the countdown preview. This still will not contact anyone.', 'warn');
-      return;
-    }
     stopSosTimer();
     state.sos = {
       active: true,
       endsAt: Date.now() + state.sos.durationMs,
       durationMs: state.sos.durationMs,
       outcome: 'active',
-      detail: ''
+      detail: '',
+      contactId: state.sos.contactId
     };
     commit();
     renderSos();
@@ -1271,7 +1346,7 @@
       if (ring) ring.style.setProperty('--progress', `${clamp((remaining / state.sos.durationMs) * 100, 0, 100)}%`);
       if (remaining <= 0) finalizeSos('expired', 'Countdown expired. Nothing was sent or dialled.');
     }, 100);
-    sosNotice('SOS countdown preview started. Use “I’m Safe” to cancel; nothing will be sent.');
+    sosNotice('SOS countdown started. Use “I’m Safe” to cancel; no message or call happens automatically.');
   }
 
   let sosLocationState = 'not-requested';
@@ -1325,12 +1400,44 @@
     const history = $('#sos-history');
     const clearHistory = $('#sos-history-clear');
     const contactReadiness = $('#sos-contact-readiness');
-    const primaryContact = state.contacts.find((contact) => contact.primary) || state.contacts[0];
+    const contactSelect = $('#sos-contact');
+    const chosenContact = selectedSosContact();
+    if (contactSelect) {
+      contactSelect.replaceChildren();
+      if (!state.contacts.length) {
+        const empty = make('option', '', 'No saved contacts');
+        empty.value = '';
+        contactSelect.append(empty);
+        contactSelect.disabled = true;
+      } else {
+        contactSelect.disabled = false;
+        state.contacts.forEach((contact) => {
+          const option = make('option', '', `${contact.name}${contact.primary ? ' (primary)' : ''} · ${contact.phone}`);
+          option.value = contact.id;
+          contactSelect.append(option);
+        });
+        contactSelect.value = chosenContact ? chosenContact.id : state.contacts[0].id;
+        if (state.sos.contactId !== contactSelect.value) {
+          state.sos.contactId = contactSelect.value;
+          commit();
+        }
+      }
+    }
     if (contactReadiness) {
-      contactReadiness.textContent = primaryContact
-        ? `Browser contact saved: ${primaryContact.name}. This preview does not call or message them.`
-        : 'No browser contacts are saved. Add a contact to prepare this preview; no real alert can be sent here.';
-      contactReadiness.className = `status-line${primaryContact ? '' : ' warn'}`;
+      contactReadiness.textContent = chosenContact
+        ? `Saved contact: ${chosenContact.name} (${chosenContact.phone}). Handoff opens only after you confirm.`
+        : 'No contacts saved. Add one in Emergency Contacts; the 112 dialer option remains available.';
+      contactReadiness.className = `status-line${chosenContact ? '' : ' warn'}`;
+    }
+    const smsButton = $('#sos-sms');
+    const callButton = $('#sos-call');
+    if (smsButton) {
+      smsButton.disabled = !chosenContact;
+      smsButton.title = chosenContact ? '' : 'Save an emergency contact first';
+    }
+    if (callButton) {
+      callButton.disabled = !chosenContact;
+      callButton.title = chosenContact ? '' : 'Save an emergency contact first';
     }
 
     if (state.sos.active && countdownRemaining() <= 0) {
@@ -1340,7 +1447,7 @@
 
     if (duration) duration.value = String(Math.round(state.sos.durationMs / 1000));
     if (headline) headline.textContent = sosHeadline();
-    if (start) start.disabled = state.sos.active || state.contacts.length === 0;
+    if (start) start.disabled = state.sos.active;
     if (cancel) cancel.disabled = !state.sos.active;
     if (duration) duration.disabled = state.sos.active;
 
@@ -1349,26 +1456,24 @@
       if (value) value.textContent = String(Math.ceil(remaining / 1000));
       if (ring) ring.style.setProperty('--progress', `${clamp((remaining / state.sos.durationMs) * 100, 0, 100)}%`);
       const locationStatus = {
-        requesting: 'Requesting location for this preview.',
-        available: 'A recent location is included in this local preview.',
+        requesting: 'Requesting location for the message draft.',
+        available: 'A recent location is included in the message draft.',
         denied: 'Location permission was denied; no location is included.',
         unsupported: 'Browser location is unavailable; no location is included.',
         unavailable: 'Current location is unavailable; no location is included.'
       }[sosLocationState] || 'Location has not been requested.';
-      if (status) setStatus(status, `Countdown preview running. ${locationStatus} “I’m Safe” cancels it. Nothing will be sent.`, 'warn');
+      if (status) setStatus(status, `Countdown running. ${locationStatus} “I’m Safe” cancels it. No handoff happens automatically.`, 'warn');
       if (message) message.textContent = buildSosMessage();
     } else {
       if (value) value.textContent = '--';
       if (ring) ring.style.setProperty('--progress', '100%');
       if (status) {
-        if (state.sos.outcome === 'idle') setStatus(status, 'Press start to preview the countdown.');
-        else setStatus(status, `${state.sos.detail || 'Preview ended.'} Nothing was sent, called or dispatched.`, 'good');
+        if (state.sos.outcome === 'idle') setStatus(status, 'Press start to begin the countdown, or use a handoff button below.');
+        else if (state.sos.outcome === 'sms-handoff' || state.sos.outcome === 'dialer-handoff') {
+          setStatus(status, `${state.sos.detail || 'Handoff requested.'} Complete the action in the other app.`, 'good');
+        } else setStatus(status, `${state.sos.detail || 'Countdown ended.'} No automatic handoff occurred.`, 'good');
       }
-      if (message) {
-        message.textContent = state.sos.outcome === 'idle'
-          ? 'No alert active. Start the preview to see what would be prepared.'
-          : buildSosMessage();
-      }
+      if (message) message.textContent = buildSosMessage();
     }
 
     if (history) {
@@ -1396,6 +1501,16 @@
     renderSettings();
   }
 
+  const sosContactSelect = $('#sos-contact');
+  if (sosContactSelect) {
+    sosContactSelect.addEventListener('change', () => {
+      state.sos.contactId = sosContactSelect.value;
+      commit();
+      renderSos();
+      const contact = selectedSosContact();
+      advisory(`SOS handoff contact set to ${contact ? contact.name : 'none'}.`, 'emergency-sos');
+    });
+  }
   const sosDuration = $('#sos-duration');
   if (sosDuration) sosDuration.addEventListener('change', () => setSosDuration(sosDuration.value));
   const settingsSosDuration = $('#settings-sos-duration');
@@ -1406,26 +1521,91 @@
   if (sosCancel) {
     sosCancel.addEventListener('click', () => {
       if (!state.sos.active) return;
-      finalizeSos('cancelled', 'Rider selected “I’m Safe”. The preview countdown was cancelled.');
+      finalizeSos('cancelled', 'Rider selected “I’m Safe”. The countdown was cancelled.');
     });
   }
   const sosReset = $('#sos-reset');
   if (sosReset) {
     sosReset.addEventListener('click', () => {
       stopSosTimer();
-      state.sos = { active: false, endsAt: 0, durationMs: 15000, outcome: 'idle', detail: '' };
+      state.sos = { active: false, endsAt: 0, durationMs: 15000, outcome: 'idle', detail: '', contactId: state.sos.contactId };
       commit();
       renderSos();
-      toast('SOS preview reset. Outcome history was kept.');
+      toast('SOS state reset. Outcome history was kept.');
     });
   }
+  function openExternalUri(uri) {
+    try {
+      const link = document.createElement('a');
+      link.href = uri;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch {
+      try { window.location.assign(uri); } catch { /* browser may block external schemes */ }
+    }
+  }
+
+  async function requestExternalHandoff({ kind, number, recipient }) {
+    const isSms = kind === 'sms';
+    const phoneNumber = digits(number);
+    if (!phoneNumber) {
+      toast('That contact has no usable phone number. Edit it before using handoff.', 'error');
+      return;
+    }
+    const destination = recipient ? `${recipient.name} (${phoneNumber})` : phoneNumber;
+    const accepted = await confirmDialog({
+      title: isSms ? 'Open your SMS application?' : 'Open your phone dialer?',
+      body: isSms
+        ? `Your messaging application will be asked to open addressed to ${destination} with a prepared SOS message. Review it and press Send yourself. This website sends nothing.`
+        : `Your dialer will be asked to open with ${destination}. Review the number and place the call yourself. This website places no call.`,
+      confirmLabel: isSms ? 'Open SMS app' : 'Open dialer',
+      cancelLabel: 'Cancel',
+      danger: true
+    });
+    if (!accepted) return;
+
+    const outcome = isSms ? 'sms-handoff' : 'dialer-handoff';
+    const detail = isSms
+      ? `SMS handoff requested for ${destination}. You must send the message yourself.`
+      : `Dialer handoff requested for ${destination}. You must place the call yourself.`;
+    finalizeSos(outcome, detail, true);
+    const uri = isSms
+      ? `sms:${phoneNumber}?body=${encodeURIComponent(buildSosMessage())}`
+      : `tel:${phoneNumber}`;
+    openExternalUri(uri);
+  }
+
   const sosSms = $('#sos-sms');
   if (sosSms) {
-    sosSms.addEventListener('click', () => finalizeSos('sms-preview', 'SMS handoff preview only. No message was sent.'));
+    sosSms.addEventListener('click', async () => {
+      const contact = selectedSosContact();
+      if (!contact) {
+        toast('Save an emergency contact before opening an SMS app.', 'error');
+        return;
+      }
+      await requestExternalHandoff({ kind: 'sms', number: contact.phone, recipient: contact });
+    });
   }
   const sosCall = $('#sos-call');
   if (sosCall) {
-    sosCall.addEventListener('click', () => finalizeSos('dialer-preview', 'Dialer handoff preview only. No call was placed.'));
+    sosCall.addEventListener('click', async () => {
+      const contact = selectedSosContact();
+      if (!contact) {
+        toast('Save an emergency contact before opening a dialer.', 'error');
+        return;
+      }
+      await requestExternalHandoff({ kind: 'call', number: contact.phone, recipient: contact });
+    });
+  }
+  const sosCallEmergency = $('#sos-call-emergency');
+  if (sosCallEmergency) {
+    sosCallEmergency.addEventListener('click', async () => {
+      await requestExternalHandoff({ kind: 'call', number: '112', recipient: { name: 'Emergency services', phone: '112' } });
+    });
   }
   const sosHistoryClear = $('#sos-history-clear');
   if (sosHistoryClear) {
@@ -1433,7 +1613,7 @@
       if (!state.sosHistory.length) return;
       const ok = await confirmDialog({
         title: 'Clear SOS outcome history?',
-        body: 'Local preview outcomes will be removed. This does not affect any Android data.',
+        body: 'Local SOS outcomes will be removed. This does not affect any Android data.',
         confirmLabel: 'Clear history'
       });
       if (!ok) return;
@@ -1686,7 +1866,7 @@
     const grid = make('div', 'detail-value');
     const recorded = new Date(selected.createdAt);
     const recordedLabel = Number.isFinite(recorded.getTime()) ? recorded.toLocaleString() : 'Time unavailable';
-    [['Category', selected.category], ['Status', reportStatus(selected)], ['Location', selected.location || 'Not specified'], ['Recorded', recordedLabel], ['Source', selected.source === 'sos' ? 'SOS preview' : 'Browser record']].forEach(([key, value]) => {
+    [['Category', selected.category], ['Status', reportStatus(selected)], ['Location', selected.location || 'Not specified'], ['Recorded', recordedLabel], ['Source', selected.source === 'sos' ? 'SOS handoff' : 'Browser record']].forEach(([key, value]) => {
       const row = make('div');
       row.append(make('span', '', key), make('b', '', value));
       grid.append(row);
@@ -1696,7 +1876,7 @@
   }
 
   function reportStatus(report) {
-    return report.source === 'sos' ? 'Preview only · nothing sent' : 'Saved locally · unverified';
+    return report.source === 'sos' ? 'Local record · no automatic action' : 'Saved locally · unverified';
   }
 
   function getVisibleReports() {
@@ -1784,7 +1964,7 @@
   if (reportNew) reportNew.addEventListener('click', () => navigate('road-hazards'));
 
   /* ---------- Settings ---------- */
-  async function resetDemoData() {
+  async function resetLocalData() {
     const ok = await confirmDialog({
       title: 'Delete all local data?',
       body: 'Contacts, hazards, reports, SOS history, activity and preferences saved in this browser will be removed. Android data is not affected.',
@@ -1871,7 +2051,7 @@
     });
   }
   const resetData = $('#reset-data');
-  if (resetData) resetData.addEventListener('click', resetDemoData);
+  if (resetData) resetData.addEventListener('click', resetLocalData);
 
   /* ---------- Initial render ---------- */
   function renderAll() {
@@ -1888,13 +2068,14 @@
     renderNotifications();
   }
 
-  const initialRoute = routeFromHash();
-  if (!window.location.hash || LEGACY[window.location.hash.replace(/^#\/?/, '')] || !ROUTES.includes(window.location.hash.replace(/^#\/?/, ''))) {
-    try { window.history.replaceState(null, '', `#/${initialRoute}`); } catch { /* keep current URL */ }
+  const initial = hashTarget();
+  const initialHash = initial.shell === 'landing' ? '#/landing' : '#/app';
+  if (window.location.hash !== initialHash) {
+    try { window.history.replaceState(null, '', initialHash); } catch { /* keep current URL */ }
   }
   document.documentElement.dataset.theme = state.theme;
   renderAll();
-  navigate(initialRoute, false);
+  navigate(initial.shell === 'landing' ? 'landing' : (initial.feature || 'dashboard'), false);
   if (state.sos.active) {
     if (countdownRemaining() > 0) {
       sosTimer = window.setInterval(() => {

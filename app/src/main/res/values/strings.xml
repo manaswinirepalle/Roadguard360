@@ -58,8 +58,6 @@
     <string name="crash_sos_manual_started">SOS countdown started by rider</string>
     <string name="crash_status_detected">Possible crash detected</string>
     <string name="crash_status_idle">No active alert</string>
-    <string name="crash_test_note">Test alert - no sensor event was used.</string>
-    <string name="crash_test_trigger">Test confirmation flow</string>
     <string name="custom_limit_hint">Enter a limit between 5 and 250 km/h</string>
     <string name="custom_limit_invalid">Enter a valid limit between 5 and 250.</string>
     <string name="custom_limit_message">Set a custom speed limit</string>
@@ -102,18 +100,12 @@
     <string name="feature_my_safety_hint">Local profile and readiness</string>
     <string name="feature_people_alert">People Alert</string>
     <string name="feature_people_alert_hint">On-device pedestrian detection</string>
-    <string name="feature_placeholder_message">%1$s is not available in this build.</string>
-    <string name="feature_placeholder_note">This feature is a placeholder.</string>
     <string name="feature_road_alerts">Road Alerts</string>
     <string name="feature_road_alerts_hint">Local hazard warnings</string>
-    <string name="feature_safe_route">Safe Route</string>
-    <string name="feature_safe_route_hint">Offline route planning</string>
     <string name="feature_speed_alert">Speed Alert</string>
     <string name="feature_speed_alert_hint">GPS-based speed warnings</string>
-    <string name="feature_voice_help">Voice Help</string>
-    <string name="feature_voice_help_hint">Spoken guidance</string>
     <string name="footer_note">Built for offline-first road safety.</string>
-    <string name="footer_version">Module 09 - integrated rider verification</string>
+    <string name="footer_version">ROADGUARD 360 - offline-first safety</string>
     <string name="gps_checking">Checking GPS</string>
     <string name="gps_disabled">GPS is off</string>
     <string name="gps_enabled">GPS is on</string>
@@ -136,7 +128,7 @@
     <string name="hazard_verification_unverified">Unverified</string>
     <string name="header_tagline">Offline-first road safety</string>
     <string name="helmet_camera_error_body">Camera error: %1$s</string>
-    <string name="helmet_camera_placeholder">Front camera preview unavailable</string>
+    <string name="helmet_camera_placeholder">Camera not started. Start verification to open the front camera.</string>
     <string name="helmet_camera_unavailable_body">The front camera could not be opened.</string>
     <string name="helmet_confirm_start_ride">Confirm &amp; Start Ride</string>
     <string name="helmet_detection_confidence">Detector confidence: %1$d%%.</string>
@@ -203,7 +195,6 @@
     <string name="location_permission_rationale">Allow location access to share your position in an SOS.</string>
     <string name="location_permission_title">Location permission</string>
     <string name="nav_home">Home</string>
-    <string name="nav_map">Map</string>
     <string name="nav_profile">Profile</string>
     <string name="nav_reports">Reports</string>
     <string name="offline_checking">Checking offline data</string>
@@ -213,7 +204,7 @@
     <string name="people_alert_subtitle">On-device pedestrian detection</string>
     <string name="people_alert_title">People Alert</string>
     <string name="people_camera_error_body">Camera error: %1$s</string>
-    <string name="people_camera_placeholder">Camera preview unavailable</string>
+    <string name="people_camera_placeholder">Camera not started. Start scan to open the camera.</string>
     <string name="people_camera_unavailable_body">The camera could not be opened.</string>
     <string name="people_detected_badge">Person</string>
     <string name="people_detected_body_many">%1$d people detected; best confidence %2$s.</string>
@@ -249,9 +240,6 @@
     <string name="people_using_front_camera">Using front camera</string>
     <string name="people_voice_hint">Spoken alerts while scanning</string>
     <string name="people_voice_label">Voice alerts</string>
-    <string name="placeholder_badge">Placeholder</string>
-    <string name="placeholder_footer">Placeholder feature</string>
-    <string name="placeholder_map_message">Map view is a placeholder in this build.</string>
     <string name="profile_contact_hint">Emergency contact number</string>
     <string name="profile_name_hint">Your name</string>
     <string name="profile_name_required">Enter your name.</string>

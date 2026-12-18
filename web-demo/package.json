@@ -1,12 +1,13 @@
 {
-  "name": "roadguard360-web-demo",
+  "name": "roadguard360-web",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Static, dependency-free web demonstration for the ROADGUARD 360 Android project.",
+  "description": "Static, dependency-free ROADGUARD 360 browser application.",
   "scripts": {
     "dev": "node serve.mjs",
     "build": "node build.mjs",
+    "test": "node tests/smoke.mjs",
     "preview": "node serve.mjs dist"
   }
 }

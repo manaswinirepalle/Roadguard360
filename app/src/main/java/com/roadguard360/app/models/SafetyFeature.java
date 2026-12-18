@@ -9,13 +9,6 @@ import com.roadguard360.app.R;
 /** Home-screen safety entry points and their riding-session requirement. */
 public enum SafetyFeature {
 
-    SAFE_ROUTE(
-            R.string.feature_safe_route,
-            R.string.feature_safe_route_hint,
-            R.drawable.ic_route,
-            R.color.safety_green_dark,
-            R.color.safety_green_soft,
-            false),
     SPEED_ALERT(
             R.string.feature_speed_alert,
             R.string.feature_speed_alert_hint,
@@ -50,13 +43,6 @@ public enum SafetyFeature {
             R.drawable.ic_warning,
             R.color.emergency_red_dark,
             R.color.emergency_red_soft,
-            false),
-    VOICE_HELP(
-            R.string.feature_voice_help,
-            R.string.feature_voice_help_hint,
-            R.drawable.ic_mic,
-            R.color.safety_green_dark,
-            R.color.safety_green_soft,
             false),
     MY_SAFETY(
             R.string.feature_my_safety,

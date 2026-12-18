@@ -233,21 +233,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/simulate_crash_button"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_xl"
-                android:text="@string/crash_test_trigger" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_s"
-                android:text="@string/crash_test_note"
-                android:textAppearance="@style/TextAppearance.RoadGuard360.Caption" />
-
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

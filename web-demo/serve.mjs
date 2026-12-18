@@ -1,4 +1,4 @@
-/* Tiny dependency-free static server for local development/preview. */
+/* Tiny dependency-free static server for local development. */
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -51,6 +51,6 @@ const server = http.createServer(async (request, response) => {
 });
 
 server.listen(port, () => {
-  console.log(`ROADGUARD 360 web demo: http://localhost:${port}`);
+  console.log(`ROADGUARD 360 browser app: http://localhost:${port}`);
   console.log(`Serving: ${root}`);
 });

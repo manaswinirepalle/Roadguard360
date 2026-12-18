@@ -1,4 +1,4 @@
-/* Dependency-free production build for the static web demo. */
+/* Dependency-free production build for the ROADGUARD 360 browser application. */
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,8 +24,8 @@ for (const file of files) {
 
 await writeFile(
   path.join(dist, 'BUILD_INFO.txt'),
-  'ROADGUARD 360 web demo — static production build.\n'
-  + 'No backend, no tracking, no emergency actions, no real personal data.\n',
+  'ROADGUARD 360 browser application — static production build.\n'
+  + 'Local browser data only; emergency handoffs require user confirmation.\n',
   'utf8'
 );
 

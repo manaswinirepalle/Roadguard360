@@ -66,6 +66,7 @@ public final class HelmetSafetyActivity extends AppCompatActivity
     private boolean showingVerifiedState;
     private boolean confirmationCandidate;
     private float bestHelmetScore;
+    private int stableHelmetFrames;
     private long lastSpokenMs;
     private final AtomicBoolean processing = new AtomicBoolean(false);
 
@@ -316,7 +317,14 @@ public final class HelmetSafetyActivity extends AppCompatActivity
             HelmetDetection.Assessment assessment =
                     helmetDetection.assess(result.detections, modelSupportsHelmetClasses);
             bestHelmetScore = bestHelmetScore(result.detections);
+            if (assessment.status == HelmetDetection.Status.HELMET_DETECTED
+                    && bestHelmetScore >= 0.55f) {
+                stableHelmetFrames++;
+            } else {
+                stableHelmetFrames = 0;
+            }
             confirmationCandidate = assessment.status == HelmetDetection.Status.HELMET_DETECTED
+                    && stableHelmetFrames >= 3
                     && bestHelmetScore >= 0.55f;
             applyAssessment(assessment);
             binding.confirmButton.setEnabled(confirmationCandidate);
@@ -330,6 +338,7 @@ public final class HelmetSafetyActivity extends AppCompatActivity
                 return;
             }
             confirmationCandidate = false;
+            stableHelmetFrames = 0;
             binding.confirmButton.setEnabled(false);
             updateStatus(HelmetDetection.Status.UNABLE_TO_DETERMINE,
                     getString(R.string.helmet_detection_issue),
@@ -390,6 +399,7 @@ public final class HelmetSafetyActivity extends AppCompatActivity
         if (!confirmationCandidate) {
             return;
         }
+        stableHelmetFrames = 0;
         sessionManager.startSession(getString(
                 R.string.helmet_session_note, Math.round(bestHelmetScore * 100f)));
         scanning = false;
@@ -439,6 +449,7 @@ public final class HelmetSafetyActivity extends AppCompatActivity
                 && detectorHelper.isReady() && modelSupportsHelmetClasses);
         binding.confirmButton.setEnabled(false);
         confirmationCandidate = false;
+        stableHelmetFrames = 0;
         binding.cameraPlaceholder.setVisibility(View.VISIBLE);
         lastSpokenMs = 0L;
         if (userInitiated && isUiAlive()) {

@@ -105,7 +105,6 @@ public final class CrashSosActivity extends AppCompatActivity implements CrashDe
             crashPreferences.setEnabled(checked);
             syncMonitoringState();
         });
-        binding.simulateCrashButton.setOnClickListener(v -> triggerTestAlert());
         binding.imSafeButton.setOnClickListener(v -> markSafe());
         binding.sendSosButton.setOnClickListener(v -> openSmsComposer());
         binding.callContactButton.setOnClickListener(v -> openDialerForPrimaryContact());
@@ -231,30 +230,14 @@ public final class CrashSosActivity extends AppCompatActivity implements CrashDe
 
     @Override
     public void onCrashCandidate(@NonNull CrashSignalEvaluator.Decision decision) {
-        runOnUiThread(() -> showCrashCandidate(decision, false, false));
-    }
-
-    private void triggerTestAlert() {
-        CrashSignalEvaluator.Decision decision = new CrashSignalEvaluator.Decision(true, "test-simulated",
-                new CrashSignalEvaluator.SensorSnapshot(0f, 0f, 0f));
-        showCrashCandidate(decision, true, false);
+        runOnUiThread(() -> showCrashCandidate(decision, false));
     }
 
     private void startManualSosCountdown() {
         if (alertActive) return;
-        if (cachedPrimaryPhone == null || cachedPrimaryPhone.trim().isEmpty()) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.crash_sos_contacts_required_title)
-                    .setMessage(R.string.crash_sos_contacts_required_body)
-                    .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.emergency_contacts_manage, (dialog, which) ->
-                            startActivity(new Intent(this, EmergencyContactsActivity.class)))
-                    .show();
-            return;
-        }
         CrashSignalEvaluator.Decision decision = new CrashSignalEvaluator.Decision(true, "manual-sos",
                 new CrashSignalEvaluator.SensorSnapshot(0f, 0f, 0f));
-        showCrashCandidate(decision, false, true);
+        showCrashCandidate(decision, true);
     }
 
     private void showCountdownSettings() {
@@ -278,8 +261,7 @@ public final class CrashSosActivity extends AppCompatActivity implements CrashDe
                 R.string.crash_countdown_setting_value, crashPreferences.getCountdownSeconds()));
     }
 
-    private void showCrashCandidate(@NonNull CrashSignalEvaluator.Decision decision,
-                                    boolean test, boolean manual) {
+    private void showCrashCandidate(@NonNull CrashSignalEvaluator.Decision decision, boolean manual) {
         if (alertActive) return;
         alertActive = true;
         actionTaken = false;
@@ -298,8 +280,7 @@ public final class CrashSosActivity extends AppCompatActivity implements CrashDe
             event.longitude = chosen.getLongitude();
             event.locationTimestampMs = chosen.getTime();
         }
-        event.note = test ? "Simulated test alert from Crash/SOS screen."
-                : manual ? getString(R.string.crash_sos_manual_started)
+        event.note = manual ? getString(R.string.crash_sos_manual_started)
                 : "Possible crash candidate (" + decision.reason + ").";
         activeEvent = event;
         app.crashEventRepository().insert(event, result -> {
@@ -312,8 +293,8 @@ public final class CrashSosActivity extends AppCompatActivity implements CrashDe
             }
         });
 
-        binding.crashStatusText.setText(test ? R.string.crash_test_note
-                : manual ? R.string.crash_sos_manual_started : R.string.crash_status_detected);
+        binding.crashStatusText.setText(manual ? R.string.crash_sos_manual_started
+                : R.string.crash_status_detected);
         binding.crashActionsCard.setVisibility(View.VISIBLE);
         updateMessagePreview();
 
@@ -538,6 +519,7 @@ public final class CrashSosActivity extends AppCompatActivity implements CrashDe
         cachedPrimaryPhone = null;
         cachedPrimaryName = null;
         String text = getString(R.string.crash_no_contact);
+        boolean hasValidRecipient = false;
         if (contacts != null) {
             EmergencyContact chosen = null;
             for (EmergencyContact c : contacts) {
@@ -549,9 +531,12 @@ public final class CrashSosActivity extends AppCompatActivity implements CrashDe
                 cachedPrimaryPhone = chosen.phoneNumber;
                 cachedPrimaryName = chosen.name;
                 text = chosen.name + " (" + chosen.phoneNumber + ")" + (chosen.isPrimary ? " - " + getString(R.string.emergency_contact_primary_label) : "");
+                hasValidRecipient = EmergencyContactRepository.isValidPhone(cachedPrimaryPhone);
             }
         }
         binding.primaryContactText.setText(text);
+        binding.sendSosButton.setEnabled(hasValidRecipient);
+        binding.callContactButton.setEnabled(hasValidRecipient);
         updateMessagePreview();
     }
 

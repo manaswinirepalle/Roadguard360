@@ -12,16 +12,27 @@ backend or cross-device synchronization.
   Speed Monitor, Road Hazards, Pedestrian Alert, Helmet Safety, Crash Detection,
   Emergency SOS, Emergency Contacts, Emergency Relay, Reports, Settings and About
   inside the main area. Features do not get separate pages or URLs.
-- Emergency contacts are added, edited, set as primary and deleted by the user.
-  The selected saved contact is used for SOS SMS and dialer handoff.
-- Hazard reports and emergency contacts can be stored in this browser's
-  localStorage and remain after reload.
+- Emergency contacts and an optional local rider profile (name and vehicle
+  note) are stored in this browser and remain after reload or offline reopening.
+  The selected saved contact is used for SOS SMS and phone-app links.
+- Hazard reports and emergency contacts can be stored in this browser and remain
+  after reload.
 - Hazard locations are optional. If location is available, the UI shows an
   approximate distance and keeps the location accuracy limitation visible.
 - Speed monitoring is opt-in and uses the browser Geolocation API. It rejects
   stale or low-quality readings and stops when you switch away, hide the page or
   close it. It has not been verified on a real GPS device.
-- SOS countdown is local and does not represent sensor-detected crash activity.
+- Pedestrian Alert opens a real rear-preferred camera preview after browser
+  permission. Helmet Safety opens a real front-preferred camera preview so you
+  can check your helmet yourself. The browser shows the live view only and never
+  claims to detect people or helmets; detection runs in the Android app.
+- Crash Detection can show live `DeviceMotionEvent` readings where the browser
+  and device expose them. This is a device check only, not crash detection.
+- Settings contains only Language, Notifications and Status pop-ups. The
+  searchable language list offers English, తెలుగు, हिन्दी and தமிழ் (matching
+  both native names and English names while searching) and translates
+  navigation, buttons, messages, alerts and settings; the choice is saved
+  locally.
   The page can open a saved contact's SMS or dialer app, or the 112 dialer, but
   only after a separate explicit confirmation. The browser cannot send a message
   or place a call, and cannot confirm that the user completed either action.
@@ -30,11 +41,17 @@ backend or cross-device synchronization.
 ## Explicit limitations
 
 - No Bluetooth discovery or message relay is implemented in the browser.
-- Camera-based pedestrian/helmet detection and crash-sensor monitoring require
-  the Android application. The Android helmet model is bundled, but on-device
-  inference has not been verified on a physical device.
-- The browser does not synchronize with the Android app or any service.
-- `navigator.onLine` is only a browser network hint, not proof of internet access.
+- Camera-based pedestrian/helmet detection and crash detection require the
+  Android application. The browser camera preview and motion readings do not run
+  detection. The Android helmet model is bundled, but on-device inference has not
+  been verified on a physical device.
+- The browser does not synchronize with the Android app or any service. The
+  About section clearly separates features that work offline from actions that
+  need internet, phone apps, or the Android app. After the first online load,
+  the service worker caches the app shell so it can reopen offline with locally
+  saved profile, contacts, settings and reports intact.
+- The Online/Offline chip reflects the browser's network hint. It is not proof of
+  internet access, but saved records remain usable when it shows Offline.
 - GPS availability is separate from network connectivity. Browser permission and
   device GPS behavior depend on the browser and operating system.
 - This application is not an emergency service. In immediate danger, call the
@@ -55,7 +72,10 @@ npm.cmd --prefix .\web-demo run build
 ```
 
 The production files are written to `web-demo/dist`. Serve them using any static
-file server; GPS generally requires a secure context such as HTTPS or localhost.
+file server; GPS, camera and service workers require a secure context such as
+HTTPS or localhost. The manifest and service worker make the site installable as
+a PWA. When the browser offers installation, the About panel shows an **Install
+this app** button; otherwise its browser menu can add it to the home screen.
 
 ## Verification
 

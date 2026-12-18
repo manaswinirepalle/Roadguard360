@@ -12,17 +12,52 @@
     return node;
   };
 
-  const setStatus = (node, text, level = '') => {
+  const I18n = window.RGI18n || {
+    languages: [{ code: 'en', label: 'English' }],
+    current: () => 'en',
+    set: () => 'en',
+    t: (source) => source
+  };
+
+  const statusSources = new WeakMap();
+  const errorSources = new WeakMap();
+  const tr = (source, params) => (I18n && typeof I18n.t === 'function' ? I18n.t(source, params) : source);
+
+  const setStatus = (node, source, level = '', params = null) => {
     if (!node) return;
-    node.textContent = text;
+    statusSources.set(node, { source, level, params });
+    node.textContent = tr(source, params);
     node.className = `status-line${level ? ` ${level}` : ''}`;
   };
 
-  const setFieldError = (input, errorNode, message) => {
-    if (errorNode) errorNode.textContent = message || '';
+  const setFieldError = (input, errorNode, message, params = null) => {
+    if (errorNode) {
+      if (message) errorSources.set(errorNode, { source: message, params });
+      else errorSources.delete(errorNode);
+      errorNode.textContent = message ? tr(message, params) : '';
+    }
     if (!input) return;
     if (message) input.setAttribute('aria-invalid', 'true');
     else input.removeAttribute('aria-invalid');
+  };
+
+  const categoryLabelFor = (category) => ({
+    pothole: 'Pothole',
+    turn: 'Dangerous turn',
+    accident: 'Accident-prone area',
+    'damaged-road': 'Road damage',
+    'poor-lighting': 'Poor lighting',
+    obstacle: 'Obstacle',
+    sos: 'SOS',
+    'speed-warning': 'Speed warning',
+    other: 'Other'
+  }[category] || 'Other');
+
+  const LANGUAGE_SEARCH_TERMS = {
+    en: ['english', 'en'],
+    te: ['telugu', 'తెలుగు', 'te'],
+    hi: ['hindi', 'हिन्दी', 'हिंदी', 'hi'],
+    ta: ['tamil', 'தமிழ்', 'ta']
   };
 
   const ROUTES = [
@@ -83,6 +118,7 @@
       theme: 'navy',
       notifyAdvisories: true,
       notifySos: true,
+      profile: { name: '', vehicle: '' },
       speed: { value: null, limit: 50, custom: 50, accuracy: null, updatedAt: 0 },
       contacts: clone(DEFAULT_CONTACTS),
       hazards: clone(DEFAULT_HAZARDS),
@@ -131,7 +167,7 @@
         reportId: text(item.reportId, 50),
         latitude: hasCoordinates ? item.latitude : null,
         longitude: hasCoordinates ? item.longitude : null,
-        status: 'Local only · unverified',
+        status: 'Saved here · not checked',
         note: text(item.note, 160),
         createdAt: Number(item.createdAt) || Date.now()
       };
@@ -192,6 +228,11 @@
       base.theme = saved.theme === 'slate' ? 'slate' : 'navy';
       base.notifyAdvisories = saved.notifyAdvisories !== false;
       base.notifySos = saved.notifySos !== false;
+      const profile = saved.profile && typeof saved.profile === 'object' ? saved.profile : {};
+      base.profile = {
+        name: text(profile.name, 40),
+        vehicle: text(profile.vehicle, 40)
+      };
       base.speed = {
         value: null,
         limit: clamp(Number(speed.limit) || 50, 20, 140),
@@ -251,6 +292,11 @@
   let speedWatchId = null;
   let speedPreviousPosition = null;
   let speedStaleTimer = null;
+  let cameraStream = null;
+  let cameraTarget = null;
+  let motionActive = false;
+  let motionSamples = 0;
+  let deferredInstallPrompt = null;
 
   function saveState() {
     try {
@@ -264,18 +310,19 @@
   }
 
   function commit() {
-    if (!saveState()) toast(`Could not save browser data: ${storageSaveError}. Changes may be lost when this page closes.`, 'error');
+    if (!saveState()) toast(tr('Could not save browser data: {error}. Changes may be lost when this page closes.', { error: storageSaveError }), 'error');
   }
 
   /* ---------- Feedback, dialogs and shared helpers ---------- */
-  function toast(message, kind = 'info') {
+  function toast(message, kind = 'info', params = null) {
     const host = $('#toast-host');
     if (!host) return;
     const item = make('div', `toast ${kind}`);
-    item.append(make('span', '', message));
+    item.setAttribute('data-i18n-ignore', '');
+    item.append(make('span', '', tr(message, params)));
     const close = make('button', '', '×');
     close.type = 'button';
-    close.setAttribute('aria-label', 'Dismiss notification');
+    close.setAttribute('aria-label', tr('Dismiss notification'));
     close.addEventListener('click', () => item.remove());
     item.append(close);
     host.append(item);
@@ -296,14 +343,16 @@
     renderNotifications();
   }
 
-  function advisory(message, route = currentRoute) {
-    addActivity(message, route);
-    if (state.notifyAdvisories) toast(message, 'info');
+  function advisory(message, route = currentRoute, params = null) {
+    const resolved = tr(message, params);
+    addActivity(resolved, route);
+    if (state.notifyAdvisories) toast(resolved, 'info');
   }
 
-  function sosNotice(message, route = 'emergency-sos') {
-    addActivity(message, route);
-    if (state.notifySos) toast(message, 'warn');
+  function sosNotice(message, route = 'emergency-sos', params = null) {
+    const resolved = tr(message, params);
+    addActivity(resolved, route);
+    if (state.notifySos) toast(resolved, 'warn');
   }
 
   function closeDialog(result) {
@@ -315,11 +364,11 @@
     if (resolve) resolve(result);
   }
 
-  function openDialog({ title, body, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = true, infoOnly = false, extra }) {
+  function openDialog({ title, body, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = true, infoOnly = false, extra, params = null }) {
     const modal = $('#modal');
     if (!modal) return Promise.resolve(false);
-    $('#modal-title').textContent = title;
-    $('#modal-body').textContent = body;
+    $('#modal-title').textContent = tr(title, params);
+    $('#modal-body').textContent = tr(body, params);
     const extraHost = $('#modal-extra');
     extraHost.replaceChildren();
     if (typeof extra === 'function') extra(extraHost);
@@ -327,9 +376,9 @@
     const confirm = $('#modal-confirm');
     const cancel = $('#modal-cancel');
     confirm.hidden = infoOnly;
-    confirm.textContent = confirmLabel;
+    confirm.textContent = tr(confirmLabel);
     confirm.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
-    cancel.textContent = infoOnly ? 'Close' : cancelLabel;
+    cancel.textContent = tr(infoOnly ? 'Close' : cancelLabel);
 
     modal.hidden = false;
     dialogResolve = null;
@@ -418,6 +467,8 @@
     if (route === 'dashboard') renderDashboard();
     if (route === 'speed-monitor') renderSpeed();
     if (route === 'road-hazards') renderHazards();
+    if (route === 'pedestrian-alert') renderPedestrian();
+    if (route === 'helmet-safety') renderHelmet();
     if (route === 'crash-detection') renderCrash();
     if (route === 'emergency-sos') renderSos();
     if (route === 'emergency-contacts') renderContacts();
@@ -429,6 +480,8 @@
   function navigate(route, updateHash = true) {
     const target = ROUTES.includes(route) ? route : 'landing';
     if (currentShell === 'app' && currentRoute === 'speed-monitor' && target !== 'speed-monitor') stopSpeedMonitor();
+    if (currentShell === 'app' && (currentRoute === 'pedestrian-alert' || currentRoute === 'helmet-safety') && target !== currentRoute) stopCamera();
+    if (currentShell === 'app' && currentRoute === 'crash-detection' && target !== 'crash-detection') stopMotionCheck();
 
     if (target === 'landing') {
       currentShell = 'landing';
@@ -447,7 +500,7 @@
         else link.removeAttribute('aria-current');
       });
       const title = $('#current-page-title');
-      if (title) title.textContent = TITLES[target];
+      if (title) title.textContent = tr(TITLES[target]);
       renderRoute(target);
     }
 
@@ -559,14 +612,14 @@
     if (!list) return;
     list.replaceChildren();
 
-    if (!state.activity.length) {
-      list.append(make('div', 'empty-inline', 'No activity yet. Actions you take will appear here.'));
+      if (!state.activity.length) {
+      list.append(make('div', 'empty-inline', tr('No activity yet. Actions you take will appear here.')));
     } else {
       state.activity.slice(0, 8).forEach((item) => {
         const button = make('button', 'notification-item');
         button.type = 'button';
         button.append(make('b', '', item.textValue));
-        button.append(make('small', '', `${TITLES[item.route]} · ${item.at}`));
+        button.append(make('small', '', `${tr(TITLES[item.route])} · ${item.at}`));
         button.addEventListener('click', () => {
           closePopovers();
           navigate(item.route);
@@ -617,6 +670,26 @@
     });
   }
 
+  function renderProfile() {
+    const name = state.profile && state.profile.name ? state.profile.name.trim() : '';
+    const vehicle = state.profile && state.profile.vehicle ? state.profile.vehicle.trim() : '';
+    const avatarText = name ? initials(name) : 'RG';
+    const avatar = $('#profile-avatar');
+    const avatarLarge = $('#profile-avatar-large');
+    const label = $('#profile-label');
+    const displayName = $('#profile-display-name');
+    const displayNote = $('#profile-display-note');
+    const nameInput = $('#profile-name-input');
+    const vehicleInput = $('#profile-vehicle-input');
+    if (avatar) avatar.textContent = avatarText;
+    if (avatarLarge) avatarLarge.textContent = avatarText;
+    if (label) label.textContent = name || tr('Your profile');
+    if (displayName) displayName.textContent = name || 'ROADGUARD 360';
+    if (displayNote) displayNote.textContent = vehicle ? `${vehicle} · ${tr('Saved on this device')}` : tr('Saved on this device · No account needed');
+    if (nameInput && document.activeElement !== nameInput) nameInput.value = name;
+    if (vehicleInput && document.activeElement !== vehicleInput) vehicleInput.value = vehicle;
+  }
+
   const profileButton = $('#profile-button');
   if (profileButton) {
     profileButton.addEventListener('click', () => {
@@ -626,14 +699,23 @@
       if (!menu) return;
       menu.hidden = !willOpen;
       profileButton.setAttribute('aria-expanded', String(Boolean(willOpen)));
+      if (willOpen) renderProfile();
     });
   }
 
-  const profileReset = $('#profile-reset');
-  if (profileReset) {
-    profileReset.addEventListener('click', async () => {
-      closePopovers();
-      await resetLocalData();
+  const profileForm = $('#profile-form');
+  if (profileForm) {
+    profileForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const nameInput = $('#profile-name-input');
+      const vehicleInput = $('#profile-vehicle-input');
+      state.profile = {
+        name: nameInput ? nameInput.value.trim().slice(0, 40) : '',
+        vehicle: vehicleInput ? vehicleInput.value.trim().slice(0, 40) : ''
+      };
+      commit();
+      renderProfile();
+      advisory(state.profile.name ? 'Profile saved on this device.' : 'Profile cleared from this device.', currentRoute);
     });
   }
 
@@ -642,25 +724,20 @@
     const chip = $('#mode-chip');
     const chipText = $('#mode-chip-text');
     const dashMode = $('#dash-mode');
-    const settingsNote = $('#settings-mode-note');
+    const dashModeDetail = $('#dash-mode-detail');
     const online = navigator.onLine;
     state.mode = online ? 'online' : 'offline';
-    if (chip) chip.classList.toggle('is-online', online);
-    if (chipText) chipText.textContent = online ? 'NETWORK FLAG: ON' : 'NETWORK FLAG: OFF';
-    if (dashMode) dashMode.textContent = online ? 'NETWORK FLAG: ON' : 'NETWORK FLAG: OFF';
-    if (settingsNote) {
-      settingsNote.textContent = online
-        ? 'The browser navigator.onLine flag is true; this does not prove internet or backend access. Local records are not synchronized.'
-        : 'The browser navigator.onLine flag is false. Browser-stored records remain available; no backend is configured.';
+    if (chip) {
+      chip.classList.toggle('is-online', online);
+      chip.classList.toggle('is-offline', !online);
     }
-  }
-
-  function applyTheme(theme, record = true) {
-    state.theme = theme === 'slate' ? 'slate' : 'navy';
-    document.documentElement.dataset.theme = state.theme;
-    commit();
-    if (currentRoute === 'settings') renderSettings();
-    if (record) advisory(`Appearance changed to ${state.theme}.`, 'settings');
+    if (chipText) chipText.textContent = tr(online ? 'Online' : 'Offline');
+    if (dashMode) dashMode.textContent = tr(online ? 'Online' : 'Offline');
+    if (dashModeDetail) {
+      dashModeDetail.textContent = tr(online
+        ? 'The app keeps working if the internet drops'
+        : 'Saved details are still available here');
+    }
   }
 
   window.addEventListener('online', () => {
@@ -679,59 +756,75 @@
     const totalRecords = state.reports.length + state.contacts.length;
     const dataNode = $('#dash-data');
     const dataDetail = $('#dash-data-detail');
-    if (dataNode) dataNode.textContent = totalRecords ? 'SAVED LOCALLY' : 'NO RECORDS YET';
+    if (dataNode) dataNode.textContent = tr(totalRecords ? 'Saved on this device' : 'No records yet');
     if (dataDetail) {
-      dataDetail.textContent = `${state.reports.length} report${state.reports.length === 1 ? '' : 's'} · ${state.contacts.length} contact${state.contacts.length === 1 ? '' : 's'}`;
+      dataDetail.textContent = tr('{reports} reports · {contacts} contacts', {
+        reports: state.reports.length,
+        contacts: state.contacts.length
+      });
     }
 
     const sosNode = $('#dash-sos');
     if (sosNode) {
-      sosNode.textContent = state.sos.active
-        ? 'COUNTDOWN ACTIVE'
-        : state.sos.outcome === 'idle' ? 'READY · USER CONFIRMED' : sosHeadline().toUpperCase();
+      sosNode.textContent = tr(state.sos.active
+        ? 'Countdown active'
+        : state.sos.outcome === 'idle' ? 'Ready · you confirm' : sosHeadline());
     }
     const gpsNode = $('#dash-gps');
     if (gpsNode) {
-      if (!navigator.geolocation) gpsNode.textContent = 'NOT SUPPORTED';
+      if (!navigator.geolocation) gpsNode.textContent = tr('Not supported');
       else if (speedWatchId !== null) {
-        gpsNode.textContent = Number.isFinite(state.speed.value) ? 'GPS ACTIVE' : 'WAITING FOR GPS';
+        gpsNode.textContent = tr(Number.isFinite(state.speed.value) ? 'GPS active' : 'Waiting for GPS');
       } else {
-        gpsNode.textContent = {
-          denied: 'PERMISSION DENIED',
-          unavailable: 'LOCATION UNAVAILABLE',
-          weak: 'WEAK GPS FIX',
-          timeout: 'LOCATION TIMED OUT',
-          stopped: 'MONITORING STOPPED',
-          requesting: 'REQUESTING LOCATION'
-        }[gpsAvailability] || 'NOT REQUESTED';
+        gpsNode.textContent = tr({
+          denied: 'Permission denied',
+          unavailable: 'Location unavailable',
+          weak: 'Weak GPS signal',
+          timeout: 'Location timed out',
+          stopped: 'Monitoring stopped',
+          requesting: 'Requesting location'
+        }[gpsAvailability] || 'Not requested');
       }
     }
 
     const speedNode = $('#dash-speed');
     if (speedNode) speedNode.textContent = Number.isFinite(state.speed.value)
-      ? `${state.speed.value} km/h · live browser GPS`
-      : 'No current reading';
+      ? tr('{speed} km/h · live browser GPS', { speed: state.speed.value })
+      : tr('No current reading');
     const contactNode = $('#dash-contacts');
     const contactDetail = $('#dash-contacts-detail');
     const primary = state.contacts.find((contact) => contact.primary);
-    if (contactNode) contactNode.textContent = `${state.contacts.length} saved`;
+    if (contactNode) contactNode.textContent = tr('{n} saved', { n: state.contacts.length });
     if (contactDetail) {
       contactDetail.textContent = primary
-        ? `Primary: ${primary.name} · browser only`
-        : 'No primary contact · Android list is separate';
+        ? tr('Primary: {name} · this browser', { name: primary.name })
+        : tr('No primary contact saved');
+    }
+
+    const cameraNode = $('#dash-camera');
+    if (cameraNode) {
+      if (cameraStream) cameraNode.textContent = tr(cameraTarget === 'helmet' ? 'Front camera live' : 'Live camera view');
+      else if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) cameraNode.textContent = tr('Not supported');
+      else cameraNode.textContent = tr('Off');
+    }
+    const motionNode = $('#dash-motion');
+    if (motionNode) {
+      if (!('DeviceMotionEvent' in window)) motionNode.textContent = tr('Not supported');
+      else if (motionActive) motionNode.textContent = tr(motionSamples ? 'Reading live' : 'Waiting for readings');
+      else motionNode.textContent = tr('Not checked');
     }
 
     const recordsNode = $('#dash-records');
     const recordsDetail = $('#dash-records-detail');
     const reportHost = $('#dashboard-reports');
-    if (recordsNode) recordsNode.textContent = `${state.reports.length} record${state.reports.length === 1 ? '' : 's'}`;
+    if (recordsNode) recordsNode.textContent = tr('{n} records', { n: state.reports.length });
     if (recordsDetail) recordsDetail.textContent = state.reports.length
-      ? `${state.hazards.length} local hazard report${state.hazards.length === 1 ? '' : 's'} in this browser`
-      : 'No local reports saved';
+      ? tr('{n} hazard reports saved here', { n: state.hazards.length })
+      : tr('No local reports saved');
     if (!reportHost) return;
     reportHost.replaceChildren();
     if (!state.reports.length) {
-      reportHost.append(make('div', 'empty-inline', 'No safety records have been saved in this browser.'));
+      reportHost.append(make('div', 'empty-inline', tr('No safety records have been saved in this browser.')));
       return;
     }
     state.reports.slice(0, 4).forEach((report) => {
@@ -739,9 +832,10 @@
       row.append(make('i'));
       const body = make('div');
       const timestamp = new Date(report.createdAt);
-      const recorded = Number.isFinite(timestamp.getTime()) ? timestamp.toLocaleString() : 'Time unavailable';
-      const status = report.source === 'sos' ? 'Local record · no automatic action' : 'Saved locally · unverified';
-      body.append(make('b', '', report.title), make('small', '', `${recorded} · ${status}`));
+      const recorded = Number.isFinite(timestamp.getTime()) ? timestamp.toLocaleString() : tr('Time unavailable');
+      const status = tr(report.source === 'sos' ? 'Saved here · no automatic action' : 'Saved here · not checked');
+      const titleText = report.source === 'sos' ? report.title : tr(report.title);
+      body.append(make('b', '', titleText), make('small', '', `${recorded} · ${status}`));
       row.append(body);
       reportHost.append(row);
     });
@@ -977,6 +1071,7 @@
     if (document.hidden && speedWatchId !== null) stopSpeedMonitor();
   });
   window.addEventListener('pagehide', stopSpeedMonitor);
+  window.addEventListener('pagehide', stopMotionCheck);
 
   /* ---------- Road Hazards ---------- */
   function renderHazards() {
@@ -1009,17 +1104,17 @@
       const dot = make('i', `dot ${hazard.category}`);
       const body = make('div');
       const distance = Number.isFinite(hazard.distance) ? `≈${Math.round(hazard.distance)} m away` : 'Distance unavailable';
-      body.append(make('b', '', hazard.label), make('small', '', `${distance} · ${hazard.location || 'Location not specified'}`));
+      body.append(make('b', '', tr(hazard.label)), make('small', '', `${distance} · ${hazard.location || tr('Location not specified')}`));
       row.append(dot, body);
       listHost.append(row);
     });
 
     if (!visible.length) {
-      listHost.append(make('div', 'empty-state', 'No local reports match these filters.'));
+      listHost.append(make('div', 'empty-state', tr('No local reports match these filters.')));
     }
 
     const summary = $('#hazard-summary');
-    if (summary) summary.textContent = `${visible.length} of ${state.hazards.length} local reports shown`;
+    if (summary) summary.textContent = tr('{shown} of {total} local reports shown', { shown: visible.length, total: state.hazards.length });
     const locationStatus = $('#hazard-location-status');
     const unknownDistanceCount = visible.filter((hazard) => !Number.isFinite(hazard.distance)).length;
     if (locationStatus) {
@@ -1171,8 +1266,7 @@
         return;
       }
 
-      const categoryOption = [...category.options].find((option) => option.value === categoryValue);
-      const label = categoryOption ? categoryOption.textContent : 'Road hazard';
+      const label = categoryLabelFor(categoryValue);
       const hazard = {
         id: uid('hz'),
         category: categoryValue,
@@ -1180,7 +1274,7 @@
         location: locationValue,
         latitude: pendingHazardPosition ? pendingHazardPosition.latitude : null,
         longitude: pendingHazardPosition ? pendingHazardPosition.longitude : null,
-        status: 'Local only · unverified',
+        status: 'Saved here · not checked',
         note: noteValue,
         createdAt: Date.now()
       };
@@ -1241,15 +1335,224 @@
     });
   }
 
-  /* ---------- Crash Detection ---------- */
-  function renderCrash() {
-    const stateTitle = $('#crash-state-title');
-    const stateCopy = $('#crash-state-copy');
-    if (stateTitle) stateTitle.textContent = 'No browser sensor monitoring';
-    if (stateCopy) stateCopy.textContent = 'This page cannot replace Android accelerometer/gyroscope monitoring.';
+  /* ---------- Pedestrian Alert: real browser camera ---------- */
+  function cameraSupported() {
+    return Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+  }
+
+  function renderCameraView(target) {
+    const isHelmet = target === 'helmet';
+    const video = $(isHelmet ? '#helmet-camera-preview' : '#camera-preview');
+    const placeholder = $(isHelmet ? '#helmet-camera-placeholder' : '#camera-placeholder');
+    const start = $(isHelmet ? '#helmet-camera-start' : '#camera-start');
+    const stop = $(isHelmet ? '#helmet-camera-stop' : '#camera-stop');
+    const status = $(isHelmet ? '#helmet-camera-status' : '#camera-status');
+    const isActiveHere = Boolean(cameraStream && cameraTarget === target);
+    if (video) video.hidden = !isActiveHere;
+    if (placeholder) placeholder.hidden = isActiveHere;
+    if (start) start.disabled = isActiveHere || !cameraSupported();
+    if (stop) stop.disabled = !isActiveHere;
+    if (status && !isActiveHere && !cameraSupported()) {
+      setStatus(status, 'This browser cannot open a camera. Use a supported browser, or use the Android app for camera checks.', 'error');
+    }
+  }
+
+  function renderPedestrian() {
+    renderCameraView('pedestrian');
     renderDashboard();
   }
 
+  function renderHelmet() {
+    renderCameraView('helmet');
+    renderDashboard();
+  }
+
+  async function startCamera(target = 'pedestrian') {
+    const isHelmet = target === 'helmet';
+    const status = $(isHelmet ? '#helmet-camera-status' : '#camera-status');
+    if (!cameraSupported()) {
+      setStatus(status, 'This browser cannot open a camera. Use a supported browser, or use the Android app for camera checks.', 'error');
+      renderCameraView(target);
+      renderDashboard();
+      return;
+    }
+    if (cameraStream && cameraTarget === target) return;
+    if (cameraStream) stopCamera();
+    setStatus(status, 'Requesting camera permission…');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: isHelmet ? 'user' : 'environment' } },
+        audio: false
+      });
+      cameraStream = stream;
+      cameraTarget = target;
+      const video = $(isHelmet ? '#helmet-camera-preview' : '#camera-preview');
+      if (video) {
+        video.srcObject = stream;
+        try { await video.play(); } catch { /* autoplay may still be blocked; stream remains live */ }
+      }
+      setStatus(
+        status,
+        isHelmet
+          ? 'Live front camera view is on. Nothing is recorded or uploaded. Helmet detection runs in the Android app.'
+          : 'Live camera view is on. Nothing is recorded or uploaded. Person detection is not available in this browser.',
+        'good'
+      );
+      advisory('Camera started on this device. Nothing was recorded.', isHelmet ? 'helmet-safety' : 'pedestrian-alert');
+    } catch (error) {
+      const name = error && error.name;
+      const message = name === 'NotAllowedError' || name === 'SecurityError'
+        ? 'Camera permission was denied. Allow camera access in site settings, then try again.'
+        : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+          ? 'No camera was found on this device. Use the Android app for camera checks.'
+          : 'The camera could not be started. Check browser permissions and try again.';
+      setStatus(status, message, 'error');
+    }
+    renderCameraView('pedestrian');
+    renderCameraView('helmet');
+    renderDashboard();
+  }
+
+  function stopCamera() {
+    if (!cameraStream) {
+      renderCameraView('pedestrian');
+      renderCameraView('helmet');
+      renderDashboard();
+      return;
+    }
+    const previousTarget = cameraTarget;
+    cameraStream.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+    cameraTarget = null;
+    ['#camera-preview', '#helmet-camera-preview'].forEach((selector) => {
+      const video = $(selector);
+      if (video) {
+        try { video.pause(); } catch { /* ignore */ }
+        video.srcObject = null;
+      }
+    });
+    if (previousTarget === 'helmet') setStatus($('#helmet-camera-status'), 'Camera is off. No picture is saved.');
+    else setStatus($('#camera-status'), 'Camera is off. No picture is saved.');
+    renderCameraView('pedestrian');
+    renderCameraView('helmet');
+    renderDashboard();
+  }
+
+  const cameraStart = $('#camera-start');
+  if (cameraStart) cameraStart.addEventListener('click', () => startCamera('pedestrian'));
+  const cameraStop = $('#camera-stop');
+  if (cameraStop) cameraStop.addEventListener('click', stopCamera);
+  const helmetCameraStart = $('#helmet-camera-start');
+  if (helmetCameraStart) helmetCameraStart.addEventListener('click', () => startCamera('helmet'));
+  const helmetCameraStop = $('#helmet-camera-stop');
+  if (helmetCameraStop) helmetCameraStop.addEventListener('click', stopCamera);
+  window.addEventListener('pagehide', stopCamera);
+
+  /* ---------- Crash Detection ---------- */
+  function motionSupported() {
+    return 'DeviceMotionEvent' in window;
+  }
+
+  function handleMotion(event) {
+    if (!motionActive) return;
+    const acceleration = event.accelerationIncludingGravity || event.acceleration;
+    if (!acceleration) return;
+    const x = Number(acceleration.x) || 0;
+    const y = Number(acceleration.y) || 0;
+    const z = Number(acceleration.z) || 0;
+    const magnitude = Math.sqrt(x * x + y * y + z * z);
+    if (!Number.isFinite(magnitude)) return;
+    motionSamples += 1;
+    const value = $('#motion-value');
+    if (value) value.textContent = `${magnitude.toFixed(1)} m/s² · reading ${motionSamples}`;
+    const title = $('#crash-state-title');
+    if (title) title.textContent = 'Motion readings are live';
+    const copy = $('#crash-state-copy');
+    if (copy) copy.textContent = 'This is only a live device check. It does not detect a crash.';
+    renderDashboard();
+  }
+
+  function renderCrash() {
+    const stateTitle = $('#crash-state-title');
+    const stateCopy = $('#crash-state-copy');
+    const start = $('#motion-start');
+    const stop = $('#motion-stop');
+    const status = $('#crash-status');
+    const supported = motionSupported();
+    if (start) start.disabled = motionActive || !supported;
+    if (stop) stop.disabled = !motionActive;
+    if (stateTitle) {
+      stateTitle.textContent = !supported
+        ? 'Motion readings are not available'
+        : motionActive
+          ? (motionSamples ? 'Motion readings are live' : 'Waiting for motion readings')
+          : 'Motion readings are off';
+    }
+    if (stateCopy) {
+      stateCopy.textContent = !supported
+        ? 'This browser or device does not share motion readings. Crash detection runs in the Android app.'
+        : motionActive
+          ? 'Live readings are shown only on this page. No crash is detected and nothing is sent.'
+          : 'Start the check to see whether your device shares motion data with this browser.';
+    }
+    if (status && !supported && !motionActive) {
+      setStatus(status, 'This device does not share motion readings with browsers. Use the Android app for crash monitoring.', 'error');
+    }
+    renderDashboard();
+  }
+
+  async function startMotionCheck() {
+    const status = $('#crash-status');
+    if (!motionSupported()) {
+      setStatus(status, 'This device does not share motion readings with browsers. Use the Android app for crash monitoring.', 'error');
+      renderCrash();
+      return;
+    }
+    if (motionActive) return;
+    try {
+      if (typeof DeviceMotionEvent.requestPermission === 'function') {
+        const permission = await DeviceMotionEvent.requestPermission();
+        if (permission !== 'granted') {
+          setStatus(status, 'Motion access was denied. Allow it in browser settings, then try again.', 'error');
+          renderCrash();
+          return;
+        }
+      }
+    } catch {
+      setStatus(status, 'Motion access was not granted. Use the Android app for crash monitoring.', 'error');
+      renderCrash();
+      return;
+    }
+    motionActive = true;
+    motionSamples = 0;
+    window.addEventListener('devicemotion', handleMotion);
+    const value = $('#motion-value');
+    if (value) value.textContent = 'Waiting for readings';
+    setStatus(status, 'Motion check is running. This shows live readings only; it does not detect a crash.', 'warn');
+    renderCrash();
+  }
+
+  function stopMotionCheck() {
+    if (!motionActive) {
+      renderCrash();
+      return;
+    }
+    window.removeEventListener('devicemotion', handleMotion);
+    motionActive = false;
+    const value = $('#motion-value');
+    if (value) value.textContent = 'Not checked';
+    const title = $('#crash-state-title');
+    if (title) title.textContent = 'Motion readings are off';
+    const copy = $('#crash-state-copy');
+    if (copy) copy.textContent = 'Start the check to see whether your device shares motion data with this browser.';
+    setStatus($('#crash-status'), 'Motion check stopped. No crash detection is running.', 'warn');
+    renderCrash();
+  }
+
+  const motionStart = $('#motion-start');
+  if (motionStart) motionStart.addEventListener('click', startMotionCheck);
+  const motionStop = $('#motion-stop');
+  if (motionStop) motionStop.addEventListener('click', stopMotionCheck);
   const crashOpenSos = $('#crash-open-sos');
   if (crashOpenSos) crashOpenSos.addEventListener('click', () => navigate('emergency-sos'));
 
@@ -1405,14 +1708,14 @@
     if (contactSelect) {
       contactSelect.replaceChildren();
       if (!state.contacts.length) {
-        const empty = make('option', '', 'No saved contacts');
+        const empty = make('option', '', tr('No saved contacts'));
         empty.value = '';
         contactSelect.append(empty);
         contactSelect.disabled = true;
       } else {
         contactSelect.disabled = false;
         state.contacts.forEach((contact) => {
-          const option = make('option', '', `${contact.name}${contact.primary ? ' (primary)' : ''} · ${contact.phone}`);
+          const option = make('option', '', `${contact.name}${contact.primary ? ` (${tr('primary')})` : ''} · ${contact.phone}`);
           option.value = contact.id;
           contactSelect.append(option);
         });
@@ -1425,19 +1728,19 @@
     }
     if (contactReadiness) {
       contactReadiness.textContent = chosenContact
-        ? `Saved contact: ${chosenContact.name} (${chosenContact.phone}). Handoff opens only after you confirm.`
-        : 'No contacts saved. Add one in Emergency Contacts; the 112 dialer option remains available.';
+        ? tr('Saved contact: {name} ({phone}). Your phone or message app opens only after you confirm.', { name: chosenContact.name, phone: chosenContact.phone })
+        : tr('No contacts saved. Add one in Emergency Contacts; the 112 call option remains available.');
       contactReadiness.className = `status-line${chosenContact ? '' : ' warn'}`;
     }
     const smsButton = $('#sos-sms');
     const callButton = $('#sos-call');
     if (smsButton) {
       smsButton.disabled = !chosenContact;
-      smsButton.title = chosenContact ? '' : 'Save an emergency contact first';
+      smsButton.title = chosenContact ? '' : tr('Save an emergency contact first');
     }
     if (callButton) {
       callButton.disabled = !chosenContact;
-      callButton.title = chosenContact ? '' : 'Save an emergency contact first';
+      callButton.title = chosenContact ? '' : tr('Save an emergency contact first');
     }
 
     if (state.sos.active && countdownRemaining() <= 0) {
@@ -1446,7 +1749,7 @@
     }
 
     if (duration) duration.value = String(Math.round(state.sos.durationMs / 1000));
-    if (headline) headline.textContent = sosHeadline();
+    if (headline) headline.textContent = tr(sosHeadline());
     if (start) start.disabled = state.sos.active;
     if (cancel) cancel.disabled = !state.sos.active;
     if (duration) duration.disabled = state.sos.active;
@@ -1455,23 +1758,23 @@
       const remaining = countdownRemaining();
       if (value) value.textContent = String(Math.ceil(remaining / 1000));
       if (ring) ring.style.setProperty('--progress', `${clamp((remaining / state.sos.durationMs) * 100, 0, 100)}%`);
-      const locationStatus = {
+      const locationStatus = tr({
         requesting: 'Requesting location for the message draft.',
         available: 'A recent location is included in the message draft.',
         denied: 'Location permission was denied; no location is included.',
         unsupported: 'Browser location is unavailable; no location is included.',
         unavailable: 'Current location is unavailable; no location is included.'
-      }[sosLocationState] || 'Location has not been requested.';
-      if (status) setStatus(status, `Countdown running. ${locationStatus} “I’m Safe” cancels it. No handoff happens automatically.`, 'warn');
+      }[sosLocationState] || 'Location has not been requested.');
+      if (status) setStatus(status, 'Countdown running. {location} “I’m Safe” cancels it. Nothing is sent automatically.', 'warn', { location: locationStatus });
       if (message) message.textContent = buildSosMessage();
     } else {
       if (value) value.textContent = '--';
       if (ring) ring.style.setProperty('--progress', '100%');
       if (status) {
-        if (state.sos.outcome === 'idle') setStatus(status, 'Press start to begin the countdown, or use a handoff button below.');
+        if (state.sos.outcome === 'idle') setStatus(status, 'Press start to begin the countdown, or use a button below.');
         else if (state.sos.outcome === 'sms-handoff' || state.sos.outcome === 'dialer-handoff') {
-          setStatus(status, `${state.sos.detail || 'Handoff requested.'} Complete the action in the other app.`, 'good');
-        } else setStatus(status, `${state.sos.detail || 'Countdown ended.'} No automatic handoff occurred.`, 'good');
+          setStatus(status, '{detail} Complete the action in the other app.', 'good', { detail: tr(state.sos.detail || 'App open requested.') });
+        } else setStatus(status, '{detail} Nothing was sent automatically.', 'good', { detail: tr(state.sos.detail || 'Countdown ended.') });
       }
       if (message) message.textContent = buildSosMessage();
     }
@@ -1479,11 +1782,11 @@
     if (history) {
       history.replaceChildren();
       if (!state.sosHistory.length) {
-        history.append(make('div', 'empty-inline', 'No SOS outcomes recorded in this browser yet.'));
+        history.append(make('div', 'empty-inline', tr('No SOS outcomes recorded in this browser yet.')));
       } else {
         state.sosHistory.slice(0, 8).forEach((item) => {
           const row = make('div', 'history-item');
-          row.append(make('b', '', item.label), make('small', '', `${item.detail} · ${item.at}`));
+          row.append(make('b', '', tr(item.label)), make('small', '', `${tr(item.detail)} · ${item.at}`));
           history.append(row);
         });
       }
@@ -1513,8 +1816,6 @@
   }
   const sosDuration = $('#sos-duration');
   if (sosDuration) sosDuration.addEventListener('change', () => setSosDuration(sosDuration.value));
-  const settingsSosDuration = $('#settings-sos-duration');
-  if (settingsSosDuration) settingsSosDuration.addEventListener('change', () => setSosDuration(settingsSosDuration.value));
   const sosStart = $('#sos-start');
   if (sosStart) sosStart.addEventListener('click', startSos);
   const sosCancel = $('#sos-cancel');
@@ -1560,11 +1861,12 @@
     const accepted = await confirmDialog({
       title: isSms ? 'Open your SMS application?' : 'Open your phone dialer?',
       body: isSms
-        ? `Your messaging application will be asked to open addressed to ${destination} with a prepared SOS message. Review it and press Send yourself. This website sends nothing.`
-        : `Your dialer will be asked to open with ${destination}. Review the number and place the call yourself. This website places no call.`,
-      confirmLabel: isSms ? 'Open SMS app' : 'Open dialer',
+        ? 'Your messaging application will be asked to open addressed to {destination} with a prepared SOS message. Review it and press Send yourself. This website sends nothing.'
+        : 'Your dialer will be asked to open with {destination}. Review the number and place the call yourself. This website places no call.',
+      confirmLabel: isSms ? 'Open SMS app' : 'Open phone app',
       cancelLabel: 'Cancel',
-      danger: true
+      danger: true,
+      params: { destination }
     });
     if (!accepted) return;
 
@@ -1637,11 +1939,11 @@
     if (form) form.reset();
     editingContactId = null;
     const submit = $('#contact-submit');
-    if (submit) submit.textContent = 'Save contact locally';
+    if (submit) submit.textContent = tr('Save contact locally');
     const cancel = $('#contact-cancel-edit');
     if (cancel) cancel.hidden = true;
     const mode = $('#contact-form-mode');
-    if (mode) mode.textContent = 'Add mode';
+    if (mode) mode.textContent = tr('Add contact');
     ['#contact-name-error', '#contact-phone-error'].forEach((selector) => {
       const node = $(selector);
       if (node) node.textContent = '';
@@ -1658,10 +1960,10 @@
     const count = $('#contact-count');
     if (!list) return;
     list.replaceChildren();
-    if (count) count.textContent = `${state.contacts.length} entr${state.contacts.length === 1 ? 'y' : 'ies'}`;
+    if (count) count.textContent = tr('{n} entries', { n: state.contacts.length });
 
     if (!state.contacts.length) {
-      list.append(make('div', 'empty-state', 'No contacts are saved in this browser.'));
+      list.append(make('div', 'empty-state', tr('No contacts are saved in this browser.')));
       return;
     }
 
@@ -1670,46 +1972,47 @@
       row.append(make('span', 'contact-avatar', initials(contact.name)));
       const info = make('div', 'contact-info');
       const title = make('strong', '', contact.name);
-      if (contact.primary) title.append(make('span', 'contact-badge', 'Primary'));
+      if (contact.primary) title.append(make('span', 'contact-badge', tr('Primary')));
       const detail = contact.relationship ? `${contact.phone} · ${contact.relationship}` : contact.phone;
       info.append(title, make('small', '', detail));
 
       const tools = make('div', 'contact-tools');
       const edit = make('button');
       edit.type = 'button';
-      edit.innerHTML = '<svg aria-hidden="true"><use href="#i-edit"></use></svg>Edit';
+      edit.innerHTML = `<svg aria-hidden="true"><use href="#i-edit"></use></svg>${tr('Edit')}`;
       edit.addEventListener('click', () => {
         editingContactId = contact.id;
         $('#contact-name').value = contact.name;
         $('#contact-phone').value = contact.phone;
         $('#contact-relationship').value = contact.relationship;
         $('#contact-primary').checked = contact.primary;
-        $('#contact-submit').textContent = 'Save changes';
+        $('#contact-submit').textContent = tr('Save changes');
         $('#contact-cancel-edit').hidden = false;
-        $('#contact-form-mode').textContent = 'Edit mode';
-        setStatus($('#contact-status'), `Editing ${contact.name}. Save or cancel.`);
+        $('#contact-form-mode').textContent = tr('Edit contact');
+        setStatus($('#contact-status'), 'Editing {name}. Save or cancel.', '', { name: contact.name });
         $('#contact-name').focus();
       });
 
       const primary = make('button');
       primary.type = 'button';
-      primary.innerHTML = '<svg aria-hidden="true"><use href="#i-check"></use></svg>Primary';
+      primary.innerHTML = `<svg aria-hidden="true"><use href="#i-check"></use></svg>${tr('Primary')}`;
       primary.disabled = contact.primary;
       primary.addEventListener('click', () => {
         state.contacts.forEach((item) => { item.primary = item.id === contact.id; });
         commit();
         renderAll();
-        advisory(`${contact.name} is now the primary local contact.`, 'emergency-contacts');
+        advisory('{name} is now the primary local contact.', 'emergency-contacts', { name: contact.name });
       });
 
       const remove = make('button');
       remove.type = 'button';
-      remove.innerHTML = '<svg aria-hidden="true"><use href="#i-trash"></use></svg>Delete';
+      remove.innerHTML = `<svg aria-hidden="true"><use href="#i-trash"></use></svg>${tr('Delete')}`;
       remove.addEventListener('click', async () => {
         const ok = await confirmDialog({
           title: 'Delete local contact?',
-          body: `${contact.name} will be removed from this browser only.`,
-          confirmLabel: 'Delete contact'
+          body: '{name} will be removed from this browser only.',
+          confirmLabel: 'Delete contact',
+          params: { name: contact.name }
         });
         if (!ok) return;
         const wasPrimary = contact.primary;
@@ -1812,7 +2115,7 @@
   /* ---------- Emergency Relay ---------- */
   function renderRelay() {
     const stage = $('#relay-stage');
-    if (stage) stage.textContent = 'No Bluetooth action is available on this website. The native Android app contains the BLE implementation; delivery requires participating devices.';
+    if (stage) stage.textContent = tr('No Bluetooth action is available on this website. Use the Android app for nearby Bluetooth relay; delivery depends on nearby phones.');
   }
 
   /* ---------- Reports ---------- */
@@ -1835,13 +2138,13 @@
     if (!visible.some((report) => report.id === selectedReportId)) {
       selectedReportId = visible.length ? visible[0].id : null;
     }
-    if (count) count.textContent = `${visible.length} of ${state.reports.length} records`;
+    if (count) count.textContent = tr('{shown} of {total} records', { shown: visible.length, total: state.reports.length });
     list.replaceChildren();
 
     if (!visible.length) {
-      list.append(make('div', 'empty-state', state.reports.length
+      list.append(make('div', 'empty-state', tr(state.reports.length
         ? 'No local records match these filters.'
-        : 'No reports have been saved in this browser yet.'));
+        : 'No reports have been saved in this browser yet.')));
     } else {
       visible.forEach((report) => {
         const row = make('button', `report-row${report.id === selectedReportId ? ' is-selected' : ''}`);
@@ -1849,10 +2152,10 @@
         row.dataset.reportId = report.id;
         const body = make('div');
         const recorded = new Date(report.createdAt);
-        const when = Number.isFinite(recorded.getTime()) ? recorded.toLocaleString() : 'Time unavailable';
-        body.append(make('b', '', report.title), make('small', '', `${report.location || 'Location not specified'} · ${when}`));
+        const when = Number.isFinite(recorded.getTime()) ? recorded.toLocaleString() : tr('Time unavailable');
+        body.append(make('b', '', report.source === 'sos' ? report.title : tr(report.title)), make('small', '', `${report.location || tr('Location not specified')} · ${when}`));
         const status = reportStatus(report);
-        row.append(body, make('span', 'report-cat', report.category), make('span', 'report-state', status));
+        row.append(body, make('span', 'report-cat', tr(categoryLabelFor(report.category))), make('span', 'report-state', status));
         list.append(row);
       });
     }
@@ -1876,7 +2179,7 @@
   }
 
   function reportStatus(report) {
-    return report.source === 'sos' ? 'Local record · no automatic action' : 'Saved locally · unverified';
+    return tr(report.source === 'sos' ? 'Saved here · no automatic action' : 'Saved here · not checked');
   }
 
   function getVisibleReports() {
@@ -1964,81 +2267,70 @@
   if (reportNew) reportNew.addEventListener('click', () => navigate('road-hazards'));
 
   /* ---------- Settings ---------- */
-  async function resetLocalData() {
-    const ok = await confirmDialog({
-      title: 'Delete all local data?',
-      body: 'Contacts, hazards, reports, SOS history, activity and preferences saved in this browser will be removed. Android data is not affected.',
-      confirmLabel: 'Reset everything'
+  function languageLabel(code) {
+    const item = I18n.languages.find((language) => language.code === code);
+    return item ? item.label : 'English';
+  }
+
+  function syncLanguageUI() {
+    const input = $('#language-search');
+    const current = I18n.current();
+    if (input && document.activeElement !== input) input.value = languageLabel(current);
+    $$('#language-list [data-language]').forEach((button) => {
+      button.setAttribute('aria-selected', String(button.dataset.language === current));
     });
-    if (!ok) return;
-    stopSosTimer();
-    stopSpeedMonitor();
-    try {
-      window.localStorage.removeItem(STORE_KEY);
-      storageLoadError = '';
-      storageSaveError = '';
-    } catch (error) {
-      storageSaveError = error instanceof Error ? error.message : 'Unknown browser storage error';
-    }
-    state = defaults();
-    gpsAvailability = navigator.geolocation ? 'not-requested' : 'unsupported';
-    browserPosition = null;
-    sosLocationState = 'not-requested';
-    hazardCategory = 'all';
-    hazardRadius = 500;
-    reportCategory = 'all';
-    reportSearchTerm = '';
-    reportFrom = '';
-    reportTo = '';
-    editingContactId = null;
-    pendingHazardPosition = null;
-    selectedHazardId = null;
-    selectedReportId = null;
-    const searchInput = $('#report-search');
-    if (searchInput) searchInput.value = '';
-    const categorySelect = $('#report-category');
-    if (categorySelect) categorySelect.value = 'all';
-    if (reportDateFrom) reportDateFrom.value = '';
-    if (reportDateTo) reportDateTo.value = '';
-    resetContactForm();
-    commit();
-    document.documentElement.dataset.theme = state.theme;
-    renderAll();
-    toast('Local browser data deleted.');
+  }
+
+  function filterLanguageOptions(term) {
+    const needle = term.trim().toLowerCase();
+    let shown = 0;
+    $$('#language-list [data-language]').forEach((button) => {
+      const code = button.dataset.language;
+      const label = button.textContent.trim();
+      const aliases = LANGUAGE_SEARCH_TERMS[code] || [code];
+      const match = !needle
+        || label.toLowerCase().includes(needle)
+        || aliases.some((alias) => alias.includes(needle));
+      button.hidden = !match;
+      if (match) shown += 1;
+    });
+    const error = $('#language-error');
+    if (error) error.textContent = shown ? '' : tr('No matching language');
+    return shown;
+  }
+
+  function openLanguageList() {
+    const list = $('#language-list');
+    const input = $('#language-search');
+    if (!list || !input) return;
+    filterLanguageOptions(input.value === languageLabel(I18n.current()) ? '' : input.value);
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeLanguageList() {
+    const list = $('#language-list');
+    const input = $('#language-search');
+    if (list) list.hidden = true;
+    if (input) input.setAttribute('aria-expanded', 'false');
   }
 
   function renderSettings() {
-    $$('button[data-theme]').forEach((button) => {
-      const active = button.dataset.theme === state.theme;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
     const advisories = $('#notify-advisories');
     const sos = $('#notify-sos');
     if (advisories) advisories.setAttribute('aria-checked', String(state.notifyAdvisories));
     if (sos) sos.setAttribute('aria-checked', String(state.notifySos));
-    const countdown = $('#settings-sos-duration');
-    if (countdown) {
-      countdown.value = String(state.sos.durationMs / 1000);
-      countdown.disabled = state.sos.active;
-    }
-    const storageStatus = $('#storage-status');
-    if (storageStatus) {
-      if (storageLoadError) storageStatus.textContent = `Could not read saved data: ${storageLoadError}`;
-      else if (storageSaveError) storageStatus.textContent = `Could not save data: ${storageSaveError}`;
-      else storageStatus.textContent = 'Browser local storage accessible';
-    }
+    syncLanguageUI();
     renderModeUI();
   }
 
-  $$('button[data-theme]').forEach((button) => button.addEventListener('click', () => applyTheme(button.dataset.theme)));
   const notifyAdvisories = $('#notify-advisories');
   if (notifyAdvisories) {
     notifyAdvisories.addEventListener('click', () => {
       state.notifyAdvisories = !state.notifyAdvisories;
       commit();
       renderSettings();
-      toast(`Activity popups ${state.notifyAdvisories ? 'enabled' : 'disabled'}.`);
+      toast(state.notifyAdvisories ? 'Action messages turned on.' : 'Action messages turned off.');
     });
   }
   const notifySos = $('#notify-sos');
@@ -2047,18 +2339,117 @@
       state.notifySos = !state.notifySos;
       commit();
       renderSettings();
-      toast(`SOS status popups ${state.notifySos ? 'enabled' : 'disabled'}.`);
+      toast(state.notifySos ? 'SOS updates turned on.' : 'SOS updates turned off.');
     });
   }
-  const resetData = $('#reset-data');
-  if (resetData) resetData.addEventListener('click', resetLocalData);
+
+  const languageSearch = $('#language-search');
+  if (languageSearch) {
+    languageSearch.addEventListener('focus', openLanguageList);
+    languageSearch.addEventListener('click', openLanguageList);
+    languageSearch.addEventListener('input', () => {
+      filterLanguageOptions(languageSearch.value);
+      const list = $('#language-list');
+      if (list) list.hidden = false;
+      languageSearch.setAttribute('aria-expanded', 'true');
+    });
+    languageSearch.addEventListener('keydown', (event) => {
+      const options = $$('#language-list [data-language]').filter((button) => !button.hidden);
+      if (event.key === 'Escape') {
+        closeLanguageList();
+        return;
+      }
+      if (event.key === 'Enter' && options.length) {
+        event.preventDefault();
+        options[0].click();
+        return;
+      }
+      if (event.key === 'ArrowDown' && options.length) {
+        event.preventDefault();
+        options[0].focus();
+      }
+    });
+  }
+  $$('#language-list [data-language]').forEach((option) => {
+    option.addEventListener('click', () => {
+      I18n.set(option.dataset.language);
+      languageSearch.value = option.textContent.trim();
+      closeLanguageList();
+      renderSettings();
+      toast('Language saved.');
+    });
+  });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('#language-combo')) closeLanguageList();
+  });
+  let lastLanguageEventStamp = 0;
+  function refreshSavedMessages() {
+    $$('.status-line').forEach((node) => {
+      const entry = statusSources.get(node);
+      if (entry) node.textContent = tr(entry.source, entry.params);
+    });
+    $$('.field-error').forEach((node) => {
+      const entry = errorSources.get(node);
+      if (entry) node.textContent = tr(entry.source, entry.params);
+    });
+  }
+
+  function handleLanguageChange() {
+    const stamp = Date.now();
+    if (stamp - lastLanguageEventStamp < 50) return;
+    lastLanguageEventStamp = stamp;
+    syncLanguageUI();
+    renderAll();
+    refreshSavedMessages();
+    if (I18n.apply) I18n.apply(document);
+  }
+  window.addEventListener('rg:languagechange', handleLanguageChange);
+  document.addEventListener('rg:languagechange', handleLanguageChange);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* offline cache stays optional */ });
+    });
+  }
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    const button = $('#install-app');
+    if (button) button.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    toast('App installed on this device.');
+  });
+  const installApp = $('#install-app');
+  if (installApp) {
+    installApp.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch { /* user dismissed */ }
+        deferredInstallPrompt = null;
+        installApp.hidden = true;
+        return;
+      }
+      await infoDialog({
+        title: 'How to install this app',
+        body: 'Open your browser menu and choose Install app or Add to Home screen. It then opens like other apps and works offline after the first load.',
+        confirmLabel: 'Close'
+      });
+    });
+  }
 
   /* ---------- Initial render ---------- */
   function renderAll() {
+    const pageTitle = $('#current-page-title');
+    if (pageTitle) pageTitle.textContent = tr(TITLES[currentRoute] || 'Home');
     renderModeUI();
+    renderProfile();
     renderDashboard();
     renderSpeed();
     renderHazards();
+    renderPedestrian();
+    renderHelmet();
     renderCrash();
     renderSos();
     renderContacts();
@@ -2076,6 +2467,7 @@
   document.documentElement.dataset.theme = state.theme;
   renderAll();
   navigate(initial.shell === 'landing' ? 'landing' : (initial.feature || 'dashboard'), false);
+  if (I18n.apply) I18n.apply(document);
   if (state.sos.active) {
     if (countdownRemaining() > 0) {
       sosTimer = window.setInterval(() => {

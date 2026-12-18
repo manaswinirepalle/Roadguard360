@@ -10,6 +10,11 @@ const files = [
   'index.html',
   'styles.css',
   'app.js',
+  'i18n.js',
+  'sw.js',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'icon-512.png',
   'favicon.svg',
   'og-image.svg',
   'robots.txt'
@@ -25,7 +30,7 @@ for (const file of files) {
 await writeFile(
   path.join(dist, 'BUILD_INFO.txt'),
   'ROADGUARD 360 browser application — static production build.\n'
-  + 'Local browser data only; emergency handoffs require user confirmation.\n',
+  + 'Offline-capable PWA. Local browser data only; emergency handoffs require user confirmation.\n',
   'utf8'
 );
 
